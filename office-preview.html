@@ -2,12 +2,14 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap">
 <style>
-/* Layout: a steel filing cabinet is the home screen. Shelves are rows, binders stand on them as spines.
-   Everything else (open binder, weekly agenda, inbox) is paper laid on a desk beside the cabinet. */
+/* Layout: you walk through a door into one room. The wall holds a steel cabinet of shelves and binders;
+   in front of it is the desk, where everything that still needs filing lies as loose papers and notes.
+   An assistant sits in the corner and can walk you through the desk, the shelves and the weekly meeting. */
 :root{
   --bg:#e9eeeb; --surface:#fafcfa; --ink:#1a2726; --muted:#5a6968; --line:#cfd8d4;
   --cab:#2c4645; --board:#1c302f; --accent:#e2a724; --accent-ink:#1d2424;
-  --label-bg:#f7f4ea; --label-ink:#1d2424;
+  --label-bg:#f7f4ea; --label-ink:#1d2424; --note:#f4d961;
+  --desk:#b48a62; --desk-edge:#8a6443; --wood:#7b5136;
   --ok:#2c8757; --warn:#b9661c; --crit:#b93a34;
   --c1:#3a69a8; --c2:#a9523c; --c3:#55863f; --c4:#80549f; --c5:#3b888c; --c6:#96486a;
   --display:"Frank Ruhl Libre","David","Times New Roman",serif;
@@ -15,19 +17,34 @@
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#101817; --surface:#18221f; --ink:#e5ecea; --muted:#93a4a0; --line:#2a3937;
-  --cab:#1f3332; --board:#0c1514; --accent:#edb946; --ok:#4fb780; --warn:#e2954c; --crit:#e8716a; color-scheme:dark } }
+  --cab:#1f3332; --board:#0c1514; --accent:#edb946; --desk:#5b4431; --desk-edge:#3d2d20; --wood:#5e3f2b;
+  --ok:#4fb780; --warn:#e2954c; --crit:#e8716a; color-scheme:dark } }
 :root[data-theme="dark"]{
   --bg:#101817; --surface:#18221f; --ink:#e5ecea; --muted:#93a4a0; --line:#2a3937;
-  --cab:#1f3332; --board:#0c1514; --accent:#edb946; --ok:#4fb780; --warn:#e2954c; --crit:#e8716a; color-scheme:dark }
+  --cab:#1f3332; --board:#0c1514; --accent:#edb946; --desk:#5b4431; --desk-edge:#3d2d20; --wood:#5e3f2b;
+  --ok:#4fb780; --warn:#e2954c; --crit:#e8716a; color-scheme:dark }
 
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;direction:rtl}
-.wrap{max-width:1180px;margin:0 auto;padding-block:18px 48px;
+.wrap{max-width:1180px;margin:0 auto;padding-block:18px 96px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   display:flex;flex-direction:column;gap:20px}
 h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.2}
-button{font:inherit;color:inherit;cursor:pointer}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* door */
+#door{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;cursor:pointer;animation:doorOut .5s 2s forwards}
+#door .frame{width:min(220px,54vw);aspect-ratio:22/37;background:var(--surface);border:8px solid var(--board);border-bottom:0;perspective:900px;position:relative}
+#door .leaf{position:absolute;inset:0;background:var(--wood);transform-origin:right center;animation:swing 1.1s .7s cubic-bezier(.6,0,.3,1) forwards;display:flex;justify-content:center;padding-top:24%}
+#door .np{align-self:flex-start;background:var(--label-bg);color:var(--label-ink);border:2px solid var(--accent);border-radius:3px;padding:5px 12px;font-family:var(--display);font-weight:700}
+#door .knob{position:absolute;left:14px;top:53%;width:15px;height:15px;border-radius:50%;background:var(--accent)}
+#door h1{font-size:34px;font-weight:900}
+#door p{margin:-14px 0 0;color:var(--muted)}
+@keyframes swing{to{transform:rotateY(-82deg)}}
+@keyframes doorOut{to{opacity:0;visibility:hidden}}
 
 /* header */
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
@@ -36,44 +53,58 @@ button{font:inherit;color:inherit;cursor:pointer}
 nav{display:flex;gap:4px;overflow-x:auto;min-width:0;margin-inline-start:auto;padding:3px}
 nav button{background:none;border:0;border-bottom:3px solid transparent;padding:6px 12px;white-space:nowrap;color:var(--muted);font-weight:500}
 nav button[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
-nav .n{background:var(--accent);color:var(--accent-ink);border-radius:9px;font-size:11px;font-weight:600;padding:0 6px;margin-inline-start:4px}
 
-/* morning strip */
 .morning{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 28px}
 .morning h1{font-size:clamp(26px,4vw,36px);font-weight:900}
-.morning .facts{display:flex;flex-wrap:wrap;gap:4px 22px;color:var(--muted)}
-.morning .facts b{color:var(--ink);font-weight:600}
-
-.office{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
-@media (max-width:900px){.office{grid-template-columns:minmax(0,1fr)}}
+.facts{display:flex;flex-wrap:wrap;gap:4px 22px;color:var(--muted)}
+.facts b{color:var(--ink);font-weight:600}
 
 /* cabinet */
-.cabinet{background:var(--cab);border-radius:8px;padding:6px 14px 14px;border:3px solid var(--board);min-width:0}
-.shelf{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:end;border-bottom:9px solid var(--board);padding-top:10px}
-.plate{align-self:center;background:var(--label-bg);color:var(--label-ink);border:2px solid var(--accent);border-radius:3px;
-  padding:6px 8px;font-family:var(--display);font-weight:700;font-size:14.5px;line-height:1.2;text-align:center}
-.plate small{display:block;font-family:var(--body);font-weight:400;font-size:11px;opacity:.75;margin-top:2px}
-.spines{display:flex;gap:7px;align-items:flex-end;overflow-x:auto;padding:12px 6px 0;min-width:0}
-.spine{flex:0 0 96px;height:150px;background:var(--c);border:0;border-radius:5px 5px 0 0;position:relative;
-  display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0 11px;transition:transform .15s}
-.spine:nth-child(2n){height:142px}.spine:nth-child(3n){height:156px}
-.spine:hover,.spine:focus-visible{transform:translateY(-7px)}
-.spine .lbl{width:calc(100% - 14px);min-height:62px;background:var(--label-bg);color:var(--label-ink);border-radius:2px;
-  display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--display);font-weight:700;font-size:15px;line-height:1.2;padding:6px 4px}
-.spine .hole{width:17px;height:17px;border-radius:50%;background:var(--board);opacity:.6;flex:none}
-.spine .cnt{position:absolute;top:-9px;inset-inline-start:-5px;min-width:21px;height:21px;border-radius:11px;background:var(--accent);color:var(--accent-ink);
-  font-size:11.5px;font-weight:600;display:grid;place-items:center;padding:0 5px;font-variant-numeric:tabular-nums}
-.spine.add{background:none;border:2px dashed color-mix(in srgb,var(--label-bg) 45%,transparent);color:var(--label-bg);justify-content:center;font-size:24px;height:120px}
-@media (max-width:640px){.shelf{grid-template-columns:minmax(0,1fr);gap:0}.plate{justify-self:start;text-align:start}.plate small{display:inline;margin-inline-start:6px}}
-@media (prefers-reduced-motion:reduce){.spine{transition:none}.rec .dot{animation:none}}
+.cabinet{background:var(--cab);border-radius:8px 8px 0 0;padding:4px 16px 16px;border:3px solid var(--board);border-bottom:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
+@media (max-width:820px){.cabinet{grid-template-columns:minmax(0,1fr)}}
+.shelf{display:flex;flex-direction:column;border-bottom:9px solid var(--board);padding-top:12px;min-width:0}
+.plate{align-self:flex-start;background:var(--label-bg);color:var(--label-ink);border:2px solid var(--accent);border-radius:3px;padding:2px 10px;font-family:var(--display);font-weight:700;font-size:14.5px}
+.plate small{font-family:var(--body);font-weight:400;font-size:11.5px;opacity:.75;margin-inline-start:8px}
+.spines{display:flex;gap:7px;align-items:flex-end;overflow-x:auto;padding:14px 6px 0;min-width:0}
+.spine{flex:0 0 88px;height:118px;background:var(--c);border:0;border-radius:5px 5px 0 0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 0 9px;transition:transform .15s}
+.spine:nth-child(2n){height:111px}.spine:nth-child(3n){height:124px}
+.spine:hover,.spine:focus-visible,.spine.over{transform:translateY(-7px)}
+.spine.bump{animation:bump .7s}
+@keyframes bump{30%{transform:translateY(-14px)}60%{transform:translateY(0)}80%{transform:translateY(-5px)}}
+.spine .lbl{width:calc(100% - 14px);min-height:52px;background:var(--label-bg);color:var(--label-ink);border-radius:2px;display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--display);font-weight:700;font-size:14px;line-height:1.2;padding:5px 4px}
+.spine .hole{width:15px;height:15px;border-radius:50%;background:var(--board);opacity:.6}
+.spine .cnt{position:absolute;top:-9px;inset-inline-start:-5px;min-width:21px;height:21px;border-radius:11px;background:var(--accent);color:var(--accent-ink);font-size:11.5px;font-weight:600;display:grid;place-items:center;padding:0 5px;font-variant-numeric:tabular-nums}
+.spine.add{flex-basis:56px;background:none;border:2px dashed color-mix(in srgb,var(--label-bg) 45%,transparent);color:var(--label-bg);justify-content:center;font-size:22px;height:92px}
 
-/* paper panels */
+/* desk */
+.desk{background:var(--desk);border-top:10px solid var(--desk-edge);border-radius:0 0 8px 8px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.deskhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;color:var(--label-bg)}
+.deskhead h2{font-size:22px;font-weight:900;color:#fff}
+.deskhead .btn{margin-inline-start:auto}
+.items{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.paper,.note,.cal{color:var(--label-ink);box-shadow:0 3px 8px rgb(0 0 0 / .28);min-width:0}
+.paper{background:var(--label-bg);flex:1 1 250px;max-width:340px;padding:12px 14px;border-radius:2px;transition:transform .4s,opacity .4s;cursor:grab}
+.paper:nth-child(odd){transform:rotate(-.8deg)}.paper:nth-child(even){transform:rotate(.7deg)}
+.paper.fly{transform:translateY(-90px) scale(.5);opacity:0}
+.paper .q{margin:8px 0 10px}
+.paper .ask{font-size:13px;opacity:.75;margin-bottom:5px}
+.note{background:var(--note);flex:0 1 190px;padding:12px;transform:rotate(1.2deg);font-size:14.5px}
+.note:nth-of-type(2n){transform:rotate(-1.4deg)}
+.note.done{opacity:.55}.note.done .tx{text-decoration:line-through}
+.cal{background:var(--label-bg);flex:0 1 230px;border-top:14px solid var(--crit);padding:8px 12px 10px;border-radius:2px}
+.cal h3{font-size:16px;margin-bottom:4px}
+.cal li{font-size:14px}
+.stamp{display:inline-block;font-size:11.5px;font-weight:600;border:1.5px solid currentColor;border-radius:3px;padding:0 6px;color:var(--c2)}
+.stamp.bot{color:var(--c1)}
+.empty{color:#fff;padding:8px 0}
+
+/* shared */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
 .panel h3{font-size:18px;margin-bottom:10px}
-.side{display:flex;flex-direction:column;gap:16px}
 ul.plain{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-ul.plain>li{padding:8px 0;border-top:1px solid var(--line)}
+ul.plain>li{padding:7px 0;border-top:1px solid var(--line)}
 ul.plain>li:first-child{border-top:0;padding-top:0}
+.cal ul.plain>li,.paper ul.plain>li{border-color:rgb(0 0 0 / .12)}
 .time{font-variant-numeric:tabular-nums;font-weight:600;margin-inline-end:8px}
 .sub{color:var(--muted);font-size:13px}
 .pill{display:inline-block;font-size:12px;border-radius:10px;padding:0 8px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
@@ -84,7 +115,15 @@ ul.plain>li:first-child{border-top:0;padding-top:0}
 .task .tx{flex:1;min-width:0}
 .task.done .tx{text-decoration:line-through;color:var(--muted)}
 .subs{list-style:none;margin:6px 0 0;padding:0 24px 0 0;display:flex;flex-direction:column;gap:4px;font-size:14px}
-.link{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;font-size:13px}
+.link{background:none;border:0;padding:0;color:inherit;opacity:.75;text-decoration:underline;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:var(--ink);color:var(--surface);border:0;border-radius:4px;padding:7px 14px;font-weight:500}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--ink)}
+.btn.gold{background:var(--accent);color:var(--accent-ink)}
+.chip{background:transparent;border:1px solid currentColor;border-radius:14px;padding:2px 12px;font-size:14px}
+.chip:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.room{display:flex;flex-direction:column}
 
 /* open binder */
 .cover{background:var(--c);border-radius:6px;padding:16px;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
@@ -94,13 +133,11 @@ ul.plain>li:first-child{border-top:0;padding-top:0}
 .people{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:200px}
 .people span{background:var(--label-bg);color:var(--label-ink);border-radius:12px;font-size:13px;padding:1px 10px}
 .back{background:var(--label-bg);color:var(--label-ink);border:0;border-radius:3px;padding:6px 12px;font-weight:500}
-.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
 @media (max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
 .composer{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
-textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;width:100%;min-height:62px;resize:vertical}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.btn{background:var(--ink);color:var(--surface);border:0;border-radius:4px;padding:7px 14px;font-weight:500}
-.btn.ghost{background:none;color:var(--ink);border:1px solid var(--ink)}
+textarea,input[type=text],input[type=search]{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;width:100%}
+textarea{min-height:62px;resize:vertical}
 .rec{display:inline-flex;align-items:center;gap:7px}
 .rec .dot{width:10px;height:10px;border-radius:50%;background:var(--crit)}
 .rec.on{background:var(--crit);color:#fff;border-color:var(--crit)}
@@ -108,7 +145,12 @@ textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var
 @keyframes pulse{50%{opacity:.25}}
 .src{font-size:12px;font-weight:600;border-radius:3px;padding:0 6px;background:var(--bg);border:1px solid var(--line)}
 .bot{font-size:13px;color:var(--ok);margin-top:3px}
-.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.doc-row{display:flex;gap:10px;align-items:center}
+.doc-row .ext{flex:none;width:38px;text-align:center;font-size:11px;font-weight:600;border:1.5px solid var(--muted);color:var(--muted);border-radius:3px;padding:3px 0;direction:ltr}
+.doc-row .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.upload{display:inline-block;cursor:pointer}
+.upload input{position:absolute;opacity:0;width:1px;height:1px}
+.upload:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 
 /* weekly agenda */
 .doc{max-width:780px;padding:26px clamp(16px,4vw,36px)}
@@ -119,21 +161,39 @@ textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var
 .doc li{margin:3px 0}
 .doc li b{font-weight:600}
 
-/* inbox */
-.inbox{display:flex;flex-direction:column;gap:14px;max-width:780px}
-.quote{border-inline-start:3px solid var(--line);padding-inline-start:12px;margin:8px 0 12px;color:var(--muted)}
-.chip{background:var(--bg);border:1px solid var(--ink);border-radius:14px;padding:3px 12px;font-size:14px}
-.chip:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.filed{color:var(--ok);font-weight:600}
-
 /* how it works */
 .flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 @media (max-width:860px){.flow{grid-template-columns:minmax(0,1fr)}}
 .flow .panel h3{font-size:17px}
-.flow .step{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
-.st{font-size:12px;font-weight:600}
-.st.easy{color:var(--ok)}.st.mid{color:var(--warn)}.st.hard{color:var(--crit)}
+.step{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.st{font-size:12.5px;color:var(--muted)}
+
+/* assistant */
+#fab{position:fixed;z-index:30;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));
+  background:var(--accent);color:var(--accent-ink);border:0;border-radius:24px;padding:11px 20px;font-weight:600;box-shadow:0 4px 14px rgb(0 0 0 / .3)}
+#asst{position:fixed;z-index:31;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));
+  width:min(390px,calc(100vw - 32px));height:min(560px,calc(100vh - 60px));background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 10px 34px rgb(0 0 0 / .35);display:flex;flex-direction:column;overflow:hidden}
+#asst header{background:var(--cab);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:8px}
+#asst header b{font-family:var(--display);font-size:18px;flex:1}
+#asst header button{background:none;border:0;color:#fff;font-size:20px;line-height:1;padding:2px 6px}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:8px 12px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot{align-self:flex-start;background:var(--bg);color:var(--ink);font-size:inherit;margin:0}
+.msg.me{align-self:flex-end;background:var(--cab);color:#fff}
+.msg .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;white-space:normal}
+.quick{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line)}
+.quick .chip{white-space:nowrap;font-size:13px}
+#asst form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+#asst form input{flex:1;min-width:0}
+
+@media (prefers-reduced-motion:reduce){#door{display:none}.spine,.paper{transition:none}.spine.bump,.rec .dot{animation:none}}
 </style>
+
+<div id="door" title="לחץ כדי להיכנס">
+  <div class="frame"><div class="leaf"><span class="np">המשרד של עוזי</span><span class="knob"></span></div></div>
+  <h1>בוקר טוב, עוזי</h1><p>יום רביעי, 25.11.2026</p>
+</div>
 
 <div class="wrap">
   <header class="top">
@@ -143,12 +203,26 @@ textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var
   </header>
   <main id="main"></main>
 </div>
+<button id="fab" data-asst="open">העוזר שלי</button>
+<section id="asst" hidden aria-label="העוזר">
+  <header><b>העוזר של המשרד</b><button data-asst="close" aria-label="סגור">×</button></header>
+  <div id="msgs" aria-live="polite"></div>
+  <div class="quick">
+    <button class="chip" data-quick="review">נעבור יחד על השולחן</button>
+    <button class="chip" data-quick="shotef">הכנה לשוטף עם שאול</button>
+    <button class="chip" data-quick="today">מה פתוח להיום?</button>
+    <button class="chip" data-quick="doc">שלוף את החוזה של נופר אנרגיה</button>
+    <button class="chip" data-quick="setup">סיור הקמה על כל המדפים</button>
+  </div>
+  <form id="chatform"><input type="text" id="chatin" placeholder="שאל אותי משהו על המשרד" aria-label="הודעה לעוזר" autocomplete="off"><button class="btn" type="submit">שלח</button></form>
+</section>
 
 <script>
 /* ---------- demo data (all invented examples) ---------- */
 const S = [
  {id:'cohen', name:'כהן מחסני השוק', c:'c1', binders:[
   {id:'nofar-energy', title:'נופר אנרגיה', people:['שאול','רונן · שמאי','עו״ד דנה','חברת החשמל'],
+   docs:[['הסכם התקנה נופר אנרגיה.pdf','12.10.2026','הועלה מהמחשב'],['הצעת מחיר שמאי.pdf','18.11.2026','צורף ממייל'],['תמונות הגג.zip','23.11.2026','וואטסאפ']],
    updates:[['אתמול 16:40','שיחה','שיחה עם רונן השמאי: השומה תהיה מוכנה עד יום חמישי. מבקש תשלום מקדמה.'],
             ['יום ב׳','קולי','נפגשתי עם המתקין על הגג. צריך אישור קונסטרוקטור לפני שמתקדמים.'],
             ['יום א׳','מייל','התקבל מייל מחברת החשמל על תיאום מועד חיבור המערכת.']],
@@ -156,99 +230,107 @@ const S = [
           {t:'לתאם קונסטרוקטור לגג',due:'מחר'},{t:'לענות לחברת החשמל על מועד חיבור',due:'29.11'}],
    q:['מאשרים תקציב לקונסטרוקטור?','מי חותם על הסכם החיבור?']},
   {id:'rent', title:'שכירויות', people:['שוכר מחסן 4','שוכר מחסן 7'],
+   docs:[['חוזה שכירות מחסן 4.pdf','01.02.2026','הועלה מהמחשב'],['חוזה שכירות מחסן 7.pdf','15.12.2025','הועלה מהמחשב']],
    updates:[['יום ג׳','וואטסאפ','השוכר במחסן 4 ביקש לדחות את תשלום דצמבר בשבועיים.']],
    tasks:[{t:'להחליט על בקשת הדחייה של מחסן 4',due:'היום'},{t:'לחדש חוזה מחסן 7',due:'3.12'}],
    q:['מאשרים דחייה לשוכר במחסן 4?']},
-  {id:'insurance', title:'ביטוחים', people:['סוכן הביטוח'],
+  {id:'insurance', title:'ביטוחים', people:['סוכן הביטוח'], docs:[['פוליסת מבנה 2026.pdf','05.01.2026','צורף ממייל']],
    updates:[['לפני שבוע','מייל','התקבלה הצעת חידוש לפוליסת המבנה.']],
    tasks:[{t:'להשוות את הצעת החידוש לשנה שעברה',due:'1.12'}], q:[]}]},
  {id:'hp', name:'חף.0 מחסני השוק', c:'c2', binders:[
-  {id:'permits', title:'היתרים ורישוי', people:['המודד','אדריכלית'],
+  {id:'permits', title:'היתרים ורישוי', people:['המודד','אדריכלית'], docs:[['בקשה להיתר.pdf','02.09.2026','הועלה מהמחשב']],
    updates:[['יום ג׳','שיחה','המודד סיים מדידה. המפה תישלח עד סוף השבוע.']],
    tasks:[{t:'לקבל מפת מדידה מהמודד',due:'מחר'}], q:[]},
-  {id:'bank', title:'בנק ומימון', people:['מנהל הסניף','רו״ח'],
+  {id:'bank', title:'בנק ומימון', people:['מנהל הסניף','רו״ח'], docs:[],
    updates:[['יום ב׳','מייל','נקבעה פגישה עם הבנק ליום שלישי הבא.']],
    tasks:[{t:'להכין מסמכים לפגישה בבנק',due:'30.11',subs:[{t:'דוחות שנתיים מרו״ח'},{t:'תחזית תזרים'}]}],
    q:['איזה היקף מימון מבקשים?']}]},
  {id:'mishkan', name:'משכן ובניין', c:'c3', binders:[
-  {id:'proj-a', title:'פרויקט א׳', people:['הקבלן','המפקח'],
+  {id:'proj-a', title:'פרויקט א׳', people:['הקבלן','המפקח'], docs:[['חשבון חלקי 3.xlsx','24.11.2026','צורף ממייל'],['כתב כמויות.xlsx','10.06.2026','הועלה מהמחשב']],
    updates:[['אתמול 11:05','מייל','הקבלן שלח חשבון חלקי מס׳ 3.']],
    tasks:[{t:'לבדוק חשבון חלקי 3',due:'היום',subs:[{t:'להשוות לכתב הכמויות'},{t:'לאשר מול המפקח'}]}],
    q:['מאשרים את חשבון חלקי 3 לתשלום?']},
-  {id:'suppliers', title:'ספקים', people:['ספק אלומיניום'],
+  {id:'suppliers', title:'ספקים', people:['ספק אלומיניום'], docs:[],
    updates:[['יום א׳','וואטסאפ','ספק האלומיניום מעדכן על עיכוב של שבוע באספקה.']],
    tasks:[{t:'לעדכן לוח זמנים מול הקבלן',due:'29.11'}], q:[]}]},
  {id:'nofar', name:'העסק של נופר', c:'c4', binders:[
-  {id:'marketing', title:'שיווק', people:['נופר','מנהל הקמפיינים'],
+  {id:'marketing', title:'שיווק', people:['נופר','מנהל הקמפיינים'], docs:[],
    updates:[['יום ב׳','קולי','קמפיין החורף עלה לאוויר.']],
    tasks:[{t:'לבדוק תוצאות שבוע ראשון של הקמפיין',due:'2.12'}], q:[]},
-  {id:'books', title:'הנהלת חשבונות', people:['רו״ח'],
+  {id:'books', title:'הנהלת חשבונות', people:['רו״ח'], docs:[],
    updates:[['יום ג׳','מייל','רו״ח מבקש את חומר אוקטובר.']],
    tasks:[{t:'להעביר חומר לרו״ח',due:'מחר'}], q:[]}]},
  {id:'uzi', name:'הנכסים של עוזי', c:'c5', binders:[
-  {id:'apt', title:'דירה להשכרה', people:['השוכר','אינסטלטור'],
+  {id:'apt', title:'דירה להשכרה', people:['השוכר','אינסטלטור'], docs:[['חוזה שכירות דירה.pdf','01.08.2026','הועלה מהמחשב']],
    updates:[['אתמול 20:30','וואטסאפ','השוכר דיווח על נזילה במטבח.']],
    tasks:[{t:'לשלוח אינסטלטור לדירה',due:'היום'}], q:[]},
-  {id:'tax', title:'ארנונה ומיסים', people:[],
+  {id:'tax', title:'ארנונה ומיסים', people:[], docs:[],
    updates:[['לפני שבוע','מייל','התקבל שובר ארנונה דו־חודשי.']],
    tasks:[{t:'לשלם ארנונה',due:'30.11'}], q:[]}]},
  {id:'shaul', name:'הנכסים של שאול', c:'c6', binders:[
-  {id:'plot', title:'המגרש', people:['שאול','המתווך'],
+  {id:'plot', title:'המגרש', people:['שאול','המתווך'], docs:[['נסח טאבו.pdf','03.11.2026','הועלה מהמחשב']],
    updates:[['יום ג׳','וואטסאפ','המתווך העביר הצעת רכישה למגרש.']],
    tasks:[{t:'להחזיר תשובה למתווך',due:'29.11'}], q:['נכנסים למשא ומתן על ההצעה?']},
-  {id:'reno', title:'שיפוץ', people:['קבלן שיפוצים'],
+  {id:'reno', title:'שיפוץ', people:['קבלן שיפוצים'], docs:[],
    updates:[['יום א׳','קולי','סיור ראשון בנכס. צריך שלוש הצעות מחיר.']],
    tasks:[{t:'לקבל שלוש הצעות מחיר',due:'3.12'}], q:[]}]}
 ];
 const INBOX = [
  {id:1, src:'הקלטת שיחה', when:'אתמול 18:12 · 6 דק׳', text:'…דיברנו על החלפת הגג במחסן הצפוני. הוא ישלח הצעת מחיר עד סוף השבוע…', sug:['rent','suppliers']},
  {id:2, src:'וואטסאפ', when:'היום 08:02', text:'עוזי, מתי אפשר להעביר את המסמכים לבנק?', sug:['bank','books']},
- {id:3, src:'אאוטלוק', when:'היום 07:45', text:'Fwd: עדכון מועד הדיון בוועדה המקומית', sug:['permits','plot']}
+ {id:3, src:'אאוטלוק', when:'היום 07:45', text:'Fwd: עדכון מועד הדיון בוועדה המקומית', sug:['permits','plot']},
+ {id:4, src:'הבוט שואל', when:'היום 06:30', text:'בשיחה מאתמול הזכרת "הצעת מחיר לשיפוץ הלובי". לא הצלחתי להבין לאיזה נכס הכוונה.', sug:['reno','apt','proj-a']}
 ];
-const CAL = [['09:30','שיחה עם רונן השמאי','נופר אנרגיה'],['12:00','סיור במחסן 4','שכירויות'],['15:00','רו״ח · סגירת חודש','הנהלת חשבונות']];
+const CAL = [['09:30','שיחה עם רונן השמאי'],['12:00','סיור במחסן 4'],['15:00','רו״ח · סגירת חודש']];
 const MEETING = 'יום א׳ 29.11.2026, 10:00';
 
 let tid = 0;
 const B = {};
-S.forEach(s => s.binders.forEach(b => { b.shelf = s; B[b.id] = b;
-  b.tasks.forEach(t => { t.id = ++tid; t.subs = t.subs || []; t.subs.forEach(x => x.id = ++tid); }); }));
+const reg = (s,b) => { b.shelf = s; B[b.id] = b; b.tasks.forEach(t => { t.id = ++tid; t.subs = t.subs || []; t.subs.forEach(x => x.id = ++tid); }); };
+S.forEach(s => s.binders.forEach(b => reg(s,b)));
 const allTasks = () => Object.values(B).flatMap(b => b.tasks.map(t => ({t, b})));
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const openCount = b => b.tasks.filter(t => !t.done).length;
+const pendingItems = () => INBOX.filter(i => !i.filed);
 const duePill = d => `<span class="pill ${d==='היום'?'today':d==='מחר'?'soon':''}">${esc(d)}</span>`;
+const $ = id => document.getElementById(id);
 
-let view = 'office', cur = 'nofar-energy', recording = false;
-const main = document.getElementById('main'), nav = document.getElementById('nav');
-const VIEWS = [['office','המשרד'],['shotef','השוטף עם שאול'],['inbox','ממתין לשיוך'],['how','איך זה עובד']];
+let view = 'office', cur = 'nofar-energy', recording = false, flash = null;
+const main = $('main'), nav = $('nav');
+const VIEWS = [['office','המשרד'],['shotef','השוטף עם שאול'],['how','איך זה עובד']];
 
 function renderNav(){
-  const pending = INBOX.filter(i => !i.filed).length;
-  nav.innerHTML = VIEWS.map(([id,l]) => `<button data-go="${id}" ${(view===id||(view==='binder'&&id==='office'))?'aria-current="page"':''}>${l}${id==='inbox'&&pending?`<span class="n">${pending}</span>`:''}</button>`).join('');
+  nav.innerHTML = VIEWS.map(([id,l]) => `<button data-go="${id}" ${(view===id||(view==='binder'&&id==='office'))?'aria-current="page"':''}>${l}</button>`).join('');
 }
-
-function taskHTML(t, showBinder){
-  return `<li><label class="task ${t.t.done?'done':''}"><input type="checkbox" data-task="${t.t.id}" ${t.t.done?'checked':''}>
-    <span class="tx">${esc(t.t.t)}${showBinder?`<br><button class="link" data-open="${t.b.id}">${esc(t.b.shelf.name)} › ${esc(t.b.title)}</button>`:''}</span>${duePill(t.t.due)}</label>
-    ${!showBinder&&t.t.subs.length?`<ul class="subs">${t.t.subs.map(x=>`<li><label class="task ${x.done?'done':''}"><input type="checkbox" data-task="${x.id}" ${x.done?'checked':''}><span class="tx">${esc(x.t)}</span></label></li>`).join('')}</ul>`:''}</li>`;
+function taskHTML(t,b){
+  return `<li><label class="task ${t.done?'done':''}"><input type="checkbox" data-task="${t.id}" ${t.done?'checked':''}><span class="tx">${esc(t.t)}</span>${duePill(t.due)}</label>
+    ${t.subs.length?`<ul class="subs">${t.subs.map(x=>`<li><label class="task ${x.done?'done':''}"><input type="checkbox" data-task="${x.id}" ${x.done?'checked':''}><span class="tx">${esc(x.t)}</span></label></li>`).join('')}</ul>`:''}</li>`;
 }
 
 function office(){
   const today = allTasks().filter(x => x.t.due==='היום');
-  const left = today.filter(x => !x.t.done).length, pending = INBOX.filter(i=>!i.filed).length;
+  const left = today.filter(x => !x.t.done).length, pend = pendingItems();
   return `<section class="stack">
   <div class="morning"><h1>בוקר טוב, עוזי</h1>
-    <div class="facts"><span><b>${left}</b> משימות להיום</span><span><b>${pending}</b> פריטים ממתינים לשיוך</span><span>השוטף עם שאול: <b>${MEETING}</b></span></div></div>
-  <div class="office">
+    <div class="facts"><span><b>${pend.length}</b> דברים על השולחן מחכים לתיוק</span><span><b>${left}</b> משימות להיום</span><span>השוטף עם שאול: <b>${MEETING}</b></span></div></div>
+  <div class="room">
     <div class="cabinet" aria-label="הארון">
       ${S.map(s => `<div class="shelf"><div class="plate">${esc(s.name)}<small>${s.binders.reduce((n,b)=>n+openCount(b),0)} פתוחות</small></div>
-        <div class="spines">${s.binders.map(b => `<button class="spine" style="--c:var(--${s.c})" data-open="${b.id}" title="${esc(b.title)}">
+        <div class="spines">${s.binders.map(b => `<button class="spine ${flash===b.id?'bump':''}" style="--c:var(--${s.c})" data-open="${b.id}" data-drop="${b.id}" title="${esc(b.title)}">
           ${openCount(b)?`<span class="cnt">${openCount(b)}</span>`:''}<span class="lbl">${esc(b.title)}</span><span class="hole"></span></button>`).join('')}
-          <button class="spine add" data-toast="קלסר חדש במדף ${esc(s.name)}" title="קלסר חדש" aria-label="קלסר חדש">+</button></div></div>`).join('')}
+          <button class="spine add" data-newbinder="${s.id}" title="קלסר חדש" aria-label="קלסר חדש במדף ${esc(s.name)}">+</button></div></div>`).join('')}
     </div>
-    <aside class="side">
-      <div class="panel"><h3>הלו״ז של היום</h3><ul class="plain">${CAL.map(c=>`<li><span class="time">${c[0]}</span>${esc(c[1])}<div class="sub">${esc(c[2])}</div></li>`).join('')}</ul></div>
-      <div class="panel"><h3>משימות להיום</h3><ul class="plain">${today.map(t=>taskHTML(t,true)).join('')}</ul></div>
-    </aside>
+    <div class="desk" aria-label="שולחן העבודה">
+      <div class="deskhead"><h2>על השולחן</h2><span>${pend.length?'גרור דף לקלסר שלו, או בחר קלסר על הדף':'אין דפים שמחכים לתיוק'}</span>
+        <button class="btn gold" data-quick="review">בוא נעבור על זה יחד</button></div>
+      <div class="items">
+        ${pend.map(i=>`<div class="paper" draggable="true" data-item="${i.id}"><div class="row"><span class="stamp ${i.src==='הבוט שואל'?'bot':''}">${esc(i.src)}</span><span style="font-size:12.5px;opacity:.7">${esc(i.when)}</span></div>
+          <div class="q">${esc(i.text)}</div><div class="ask">לאיזה קלסר לתייק?</div>
+          <div class="row">${i.sug.map(id=>`<button class="chip" data-file="${i.id}:${id}">${esc(B[id].title)}</button>`).join('')}</div></div>`).join('')}
+        <div class="cal"><h3>הלו״ז של היום</h3><ul class="plain">${CAL.map(c=>`<li><span class="time">${c[0]}</span>${esc(c[1])}</li>`).join('')}</ul></div>
+        ${today.map(x=>`<label class="note task ${x.t.done?'done':''}"><input type="checkbox" data-task="${x.t.id}" ${x.t.done?'checked':''}><span class="tx">${esc(x.t.t)}<br><button class="link" data-open="${x.b.id}">${esc(x.b.title)}</button></span></label>`).join('')}
+      </div>
+    </div>
   </div></section>`;
 }
 
@@ -262,11 +344,16 @@ function binder(){
     <div class="panel"><h3>עדכונים</h3>
       <div class="composer"><textarea id="upd" placeholder="מה חדש ב${esc(b.title)}?" aria-label="עדכון חדש"></textarea>
         <div class="row"><button class="btn" data-add>הוסף עדכון</button>
-          <button class="btn ghost rec ${recording?'on':''}" data-rec><span class="dot"></span>${recording?'מקליט… לחץ לסיום':'הקלט עדכון קולי'}</button>
-          <span class="sub">ההקלטה כאן היא הדגמה</span></div></div>
-      <ul class="plain">${b.updates.map(u=>`<li><div class="row"><span class="src">${esc(u[1])}</span><span class="sub">${esc(u[0])}</span></div>${esc(u[2])}${u[3]?`<div class="bot">הבוט: ${esc(u[3])}</div>`:''}</li>`).join('')}</ul></div>
+          <button class="btn ghost rec" id="recbtn" data-rec><span class="dot"></span><span id="reclbl">הקלט עדכון קולי</span></button>
+          <span class="sub" id="rechint"></span></div></div>
+      <ul class="plain">${b.updates.map(u=>`<li><div class="row"><span class="src">${esc(u[1])}</span><span class="sub">${esc(u[0])}</span></div>${esc(u[2])}${u[3]?`<div class="bot">הבוט: ${esc(u[3])}</div>`:''}</li>`).join('')||'<li class="sub">עדיין אין עדכונים בקלסר</li>'}</ul></div>
     <div class="stack">
-      <div class="panel"><h3>משימות</h3><ul class="plain">${b.tasks.map(t=>taskHTML({t,b},false)).join('')||'<li class="sub">אין משימות פתוחות</li>'}</ul></div>
+      <div class="panel"><h3>משימות</h3><ul class="plain">${b.tasks.map(t=>taskHTML(t,b)).join('')||'<li class="sub">אין משימות פתוחות</li>'}</ul></div>
+      <div class="panel"><h3>מסמכים בקלסר</h3>
+        <div class="row" style="margin-bottom:10px"><input type="search" id="docq" placeholder="חפש מסמך, למשל: חוזה" aria-label="חיפוש מסמך" style="flex:1;min-width:140px">
+          <label class="upload btn ghost">העלה קובץ<input type="file" id="docup" multiple></label></div>
+        <ul class="plain" id="doclist">${b.docs.map(d=>`<li data-name="${esc(d[0])}"><div class="doc-row"><span class="ext">${esc(d[0].split('.').pop().slice(0,4))}</span><span class="nm">${esc(d[0])}<div class="sub">${esc(d[1])} · ${esc(d[2])}</div></span></div></li>`).join('')||'<li class="sub">אין עדיין מסמכים. העלה קובץ מהמחשב כדי לתייק אותו כאן.</li>'}</ul>
+        <p class="sub" style="margin:8px 0 0">בתצוגה המקדימה נרשם רק שם הקובץ, הקובץ עצמו לא נשמר.</p></div>
       <div class="panel"><h3>לשוטף עם שאול</h3>${b.q.length?`<ul class="plain">${b.q.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`:'<p class="sub" style="margin:0">אין שאלות פתוחות מהקלסר הזה.</p>'}</div>
     </div>
   </div></section>`;
@@ -282,56 +369,147 @@ function shotef(){
     <h3>עדכונים</h3>${upd}<h3>שאלות והחלטות</h3><ul>${qs}</ul><h3>משימות פתוחות</h3><ul>${ts}</ul></article></section>`;
 }
 
-function inbox(){
-  return `<section class="inbox"><div><h2 style="font-size:28px;font-weight:900">ממתין לשיוך</h2>
-    <p class="sub" style="margin:4px 0 0">דברים שהבוט מצא בהקלטות, בוואטסאפ ובמייל ולא היה בטוח לאיזה קלסר הם שייכים.</p></div>
-  ${INBOX.map(i=>`<div class="panel"><div class="row"><span class="src">${esc(i.src)}</span><span class="sub">${esc(i.when)}</span></div>
-    <div class="quote">${esc(i.text)}</div>
-    ${i.filed?`<div class="filed">תויק בקלסר ${esc(B[i.filed].title)} <button class="link" data-open="${i.filed}">פתח</button></div>`
-      :`<div class="row"><span>לאיזה קלסר זה שייך?</span>${i.sug.map(id=>`<button class="chip" data-file="${i.id}:${id}">${esc(B[id].title)}</button>`).join('')}<button class="chip" data-toast="פתיחת קלסר חדש">קלסר אחר…</button></div>`}</div>`).join('')}</section>`;
-}
-
 function how(){
   const col = (step,h,items) => `<div class="panel"><div class="step">${step}</div><h3>${h}</h3><ul class="plain">${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
   return `<section class="stack"><div><h2 style="font-size:28px;font-weight:900">איך זה עובד</h2><p class="sub" style="margin:4px 0 0">מה נכנס למשרד, מה הבוט עושה עם זה ומה יוצא.</p></div>
   <div class="flow">
-   ${col('נכנס','המקורות',['הודעה קולית ממך <div class="st easy">פשוט</div>','יומן ומייל באאוטלוק <div class="st easy">פשוט</div>','הקלטות שיחה מהטלפון <div class="st mid">תלוי במכשיר</div>','וואטסאפ <div class="st hard">הכי מורכב</div>'])}
-   ${col('הבוט','מה הוא עושה',['מתמלל הקלטות','מזהה לאיזה קלסר זה שייך','מחלץ משימות ותתי־משימות','שואל אותך כשהוא לא בטוח'])}
-   ${col('המשרד','איפה זה נשמר',['מדף לכל תחום','קלסר לכל נושא','עדכונים, משימות, אנשים','שאלות פתוחות לשאול'])}
-   ${col('יוצא','מה אתה מקבל',['סיכום יומי בבוקר','משימות למחר','דף שוטף מוכן לפגישה עם שאול','תזכורות על דברים שנתקעו'])}
-  </div></section>`;
+   ${col('נכנס','המקורות',['הודעה קולית או הקלדה<div class="st">ישירות בקלסר או מול העוזר</div>','תמלולי שיחות מהאנדרואיד<div class="st">הבוט קורא את תיקיית התמלולים</div>','וואטסאפ<div class="st">דרך WhatsApp Web במחשב שלך</div>','אאוטלוק ויומן<div class="st">חיבור לחשבון מיקרוסופט</div>','קבצים מהמחשב<div class="st">העלאה לקלסר ושליפה לפי בקשה</div>'])}
+   ${col('הבוט','מה הוא עושה',['מזהה לאיזה קלסר כל דבר שייך','מחלץ משימות ותתי־משימות','מניח על השולחן את מה שלא הבין','שואל אותך לפני שהוא מתייק'])}
+   ${col('המשרד','איפה זה נשמר',['מדף לכל תחום','קלסר לכל נושא','עדכונים, משימות, אנשים, מסמכים','שאלות פתוחות לשאול'])}
+   ${col('יוצא','מה אתה מקבל',['סיכום יומי בבוקר','משימות למחר','דף שוטף מוכן לפגישה עם שאול','עוזר שעונה ושולף מסמכים'])}
+  </div>
+  <div><button class="btn ghost" data-door>הפעל שוב את הכניסה למשרד</button></div></section>`;
 }
 
 function render(){
-  main.innerHTML = ({office,binder,shotef,inbox,how}[view] || office)();
-  renderNav();
+  main.innerHTML = ({office,binder,shotef,how}[view] || office)();
+  renderNav(); flash = null;
 }
-function go(v){ view = v; recording = false; const h = v==='binder'?'office':v; if(location.hash.slice(1)!==h) location.hash = h; render(); scrollTo(0,0); }
+function go(v){ stopDict(); view = v; recording = false; const h = v==='binder'?'office':v; if(location.hash.slice(1)!==h) location.hash = h; render(); scrollTo(0,0); }
 
+function fileItem(iid, bid){
+  const it = INBOX.find(i => i.id==iid); if(!it || it.filed) return;
+  const done = () => { it.filed = bid; B[bid].updates.unshift([it.when, it.src, it.text, 'תויק על ידך']); flash = bid; render(); if(mode==='review') nextReview(); };
+  const el = view==='office' && main.querySelector(`.paper[data-item="${iid}"]`);
+  if(el && !matchMedia('(prefers-reduced-motion:reduce)').matches){ el.classList.add('fly'); setTimeout(done, 380); } else done();
+}
+function addBinder(sid, title){
+  const s = S.find(x => x.id===sid), b = {id:'n'+(++tid), title, people:[], docs:[], updates:[], tasks:[], q:[]};
+  s.binders.push(b); reg(s,b); flash = b.id; if(view==='office') render(); return b;
+}
+
+/* ---------- voice: real dictation where the viewer offers it, a canned demo otherwise ---------- */
+let dict = null;
+const cap = n => (window.claude && window.claude.use) ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+cap('dictation').then(d => { if(!d) return; dict = d;
+  d.onFinal(e => { const u = $('upd'); if(u) u.value = (u.value ? u.value + ' ' : '') + e.text; });
+  d.onState(e => { recording = e.state==='listening' || e.state==='starting'; paintRec(); if(e.state==='idle' && (e.reason==='unavailable'||e.reason==='not_granted')) dict = null; }); });
+function paintRec(){ const b = $('recbtn'); if(!b) return; b.classList.toggle('on', recording); $('reclbl').textContent = recording ? 'מקליט… לחץ לסיום' : 'הקלט עדכון קולי'; }
+function stopDict(){ if(dict && recording){ try{ dict.stop().catch(()=>{}); }catch(_){} } }
+function demoRec(){
+  if(!recording){ recording = true; paintRec(); $('rechint').textContent = 'הדגמה: לחיצה נוספת תוסיף עדכון לדוגמה'; return; }
+  recording = false;
+  B[cur].updates.unshift(['עכשיו','קולי','דיברתי עם הצד השני, מחכים לתשובה סופית עד יום ראשון. צריך לשלוח להם סיכום במייל.','חילצתי משימה: לשלוח סיכום במייל']);
+  B[cur].tasks.unshift({id:++tid,t:'לשלוח סיכום במייל',due:'מחר',subs:[]}); render();
+}
+function toggleRec(){
+  if(!dict) return demoRec();
+  if(recording){ dict.stop().catch(()=>{}); return; }
+  dict.start({language:'he'}).catch(() => { dict = null; recording = false; paintRec(); const h = $('rechint'); if(h) h.textContent = 'ההקלטה לא זמינה כאן. לחץ שוב להדגמה.'; });
+}
+
+/* ---------- assistant ---------- */
+const chat = []; let mode = null, setupIdx = 0, awaitShelf = null, sample = null, busy = false;
+cap('sample').then(s => sample = s);
+const say = (text, acts) => { chat.push({who:'bot', text, acts}); paintChat(); };
+function paintChat(){
+  const m = $('msgs');
+  m.innerHTML = chat.map(c => `<div class="msg ${c.who}">${esc(c.text)}${c.acts?`<div class="acts">${c.acts.map(a=>`<button class="chip" ${a.attr}>${esc(a.l)}</button>`).join('')}</div>`:''}</div>`).join('');
+  m.scrollTop = m.scrollHeight;
+}
+function openAsst(){ $('asst').hidden = false; $('fab').hidden = true;
+  if(!chat.length) say('בוקר טוב עוזי. אפשר לשאול אותי כל דבר על המשרד, או לבחור אחת מהאפשרויות למטה.'); }
+function nextReview(){
+  const it = pendingItems()[0];
+  if(!it){ mode = null; return say('השולחן נקי, כל הדפים תויקו.', [{l:'הכנה לשוטף עם שאול', attr:'data-quick="shotef"'}]); }
+  say(`${it.src} · ${it.when}\n"${it.text}"\nלאיזה קלסר לתייק?`, it.sug.map(id => ({l:B[id].title, attr:`data-file="${it.id}:${id}"`})));
+}
+function nextSetup(){
+  const s = S[setupIdx];
+  if(!s){ mode = null; return say('עברנו על כל המדפים. אם נזכרת בעוד נושא, פשוט כתוב לי ואפתח לו קלסר.'); }
+  say(`מדף "${s.name}"\nקלסרים: ${s.binders.map(b=>b.title).join(', ')}.\nחסר כאן משהו?`, [{l:'הכול כאן, הלאה', attr:'data-setup="next"'},{l:'חסר קלסר', attr:'data-setup="missing"'}]);
+}
+function quick(k){
+  openAsst(); awaitShelf = null;
+  const labels = {review:'בוא נעבור יחד על השולחן', shotef:'מה ההכנה לשוטף עם שאול?', today:'מה פתוח להיום?', doc:'שלוף את החוזה של נופר אנרגיה', setup:'בוא נעשה סיור הקמה על כל המדפים'};
+  chat.push({who:'me', text:labels[k]});
+  if(k==='review'){ mode = 'review'; const n = pendingItems().length; if(n) say(`יש ${n} דפים על השולחן. נעבור אחד אחד.`); nextReview(); }
+  else if(k==='setup'){ mode = 'setup'; setupIdx = 0; say('נעבור מדף אחרי מדף כדי לוודא ששום נושא לא נשכח.'); nextSetup(); }
+  else if(k==='shotef'){ mode = null; const qs = Object.values(B).flatMap(b=>b.q.map(q=>`• ${b.title}: ${q}`)), open = allTasks().filter(x=>!x.t.done).length;
+    say(`השוטף ב${MEETING}.\nיש ${qs.length} שאלות שמחכות להחלטה של שאול ו־${open} משימות פתוחות.\n\n${qs.join('\n')}`, [{l:'פתח את דף השוטף', attr:'data-go="shotef"'}]); }
+  else if(k==='today'){ mode = null; const t = allTasks().filter(x=>x.t.due==='היום'&&!x.t.done);
+    say(t.length ? `נשארו ${t.length} משימות להיום:\n${t.map(x=>`• ${x.t.t} (${x.b.title})`).join('\n')}` : 'סיימת את כל המשימות של היום.'); }
+  else if(k==='doc'){ mode = null; const b = B['nofar-energy'], d = b.docs[0];
+    say(`מצאתי בקלסר "${b.title}":\n${d[0]}\n${d[2]}, ${d[1]}`, [{l:'פתח את הקלסר', attr:`data-open="${b.id}"`}]); }
+}
+function officeState(){
+  return JSON.stringify({today:'יום רביעי 25.11.2026', meetingWithShaul:MEETING, calendarToday:CAL,
+    onDeskWaitingToBeFiled:pendingItems().map(i=>({source:i.src, when:i.when, text:i.text})),
+    shelves:S.map(s=>({shelf:s.name, binders:s.binders.map(b=>({binder:b.title, people:b.people, documents:b.docs.map(d=>d[0]),
+      updates:b.updates.map(u=>`${u[0]} (${u[1]}): ${u[2]}`), tasks:b.tasks.map(t=>({task:t.t, due:t.due, done:!!t.done, subtasks:t.subs.map(x=>({task:x.t, done:!!x.done}))})), questionsForShaul:b.q}))}))});
+}
+async function ask(text){
+  if(awaitShelf){ const s = S.find(x=>x.id===awaitShelf), b = addBinder(awaitShelf, text.slice(0,40)); awaitShelf = null;
+    say(`פתחתי את הקלסר "${b.title}" במדף "${s.name}".`, [{l:'פתח את הקלסר', attr:`data-open="${b.id}"`}]); if(mode==='setup') nextSetup(); return; }
+  if(!sample){ return say('בתצוגה המקדימה הזו אני עונה רק על האפשרויות שלמטה. בגרסה המלאה אענה על כל שאלה מתוך הקלסרים.'); }
+  if(busy) return; busy = true;
+  const history = chat.slice(-8).map(c => (c.who==='me'?'עוזי: ':'העוזר: ') + c.text).join('\n');
+  chat.push({who:'bot', text:'חושב…'}); paintChat();
+  const bubble = $('msgs').lastElementChild, slot = chat[chat.length-1];
+  const prompt = 'אתה העוזר של "המשרד של עוזי": משרד דיגיטלי בנוי ממדפים וקלסרים. ענה לעוזי בעברית, קצר וענייני, בטקסט פשוט בלי Markdown. '
+    + 'התבסס רק על מצב המשרד שלמטה (אלה נתוני הדגמה). אם משהו לא מופיע בו, אמור שלא מצאת.\n\nמצב המשרד:\n' + officeState() + '\n\nהשיחה:\n' + history;
+  try{ const r = await sample(prompt, {cache:false, modelTier:'quick', onText: e => { slot.text = e.text; bubble.textContent = e.text; $('msgs').scrollTop = 1e6; }});
+    slot.text = r.text || slot.text; }
+  catch(e){ slot.text = (e && e.text) || 'לא הצלחתי לענות כרגע. אפשר לנסות שוב או לבחור אחת מהאפשרויות למטה.'; if(e && e.code==='not_granted') sample = null; }
+  busy = false; paintChat();
+}
+
+/* ---------- events ---------- */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-go],[data-open],[data-add],[data-rec],[data-file],[data-copy],[data-toast]'); if(!el) return;
+  if(e.target.closest('#door')){ $('door').remove(); return; }
+  const el = e.target.closest('[data-go],[data-open],[data-add],[data-rec],[data-file],[data-copy],[data-newbinder],[data-asst],[data-quick],[data-setup],[data-door]'); if(!el) return;
   const d = el.dataset;
   if(d.go) go(d.go);
-  else if(d.open){ cur = d.open; go('binder'); }
-  else if('add' in d){ const v = document.getElementById('upd').value.trim(); if(v){ B[cur].updates.unshift(['עכשיו','הקלדה',v]); render(); } }
-  else if('rec' in d){
-    if(!recording){ recording = true; render(); }
-    else { recording = false;
-      B[cur].updates.unshift(['עכשיו','קולי','דיברתי עם הצד השני, מחכים לתשובה סופית עד יום ראשון. צריך לשלוח להם סיכום במייל.','חילצתי משימה: לשלוח סיכום במייל']);
-      B[cur].tasks.unshift({id:++tid,t:'לשלוח סיכום במייל',due:'מחר',subs:[]}); render(); } }
-  else if(d.file){ const [iid,bid] = d.file.split(':'); const it = INBOX.find(i=>i.id==iid); it.filed = bid; B[bid].updates.unshift([it.when,it.src,it.text,'שויך על ידך']); render(); }
-  else if('copy' in d){ const t = document.getElementById('doc').innerText, m = document.getElementById('copied');
+  else if(d.open){ e.preventDefault(); cur = d.open; go('binder'); }
+  else if('add' in d){ const v = $('upd').value.trim(); if(v){ stopDict(); B[cur].updates.unshift(['עכשיו','עדכון שלך',v]); render(); } }
+  else if('rec' in d) toggleRec();
+  else if(d.file){ const [iid,bid] = d.file.split(':'); fileItem(iid, bid); }
+  else if(d.newbinder){ openAsst(); mode = null; awaitShelf = d.newbinder; say(`איך לקרוא לקלסר החדש במדף "${S.find(s=>s.id===d.newbinder).name}"? כתוב לי את השם.`); $('chatin').focus(); }
+  else if(d.asst){ if(d.asst==='open') openAsst(); else { $('asst').hidden = true; $('fab').hidden = false; } }
+  else if(d.quick) quick(d.quick);
+  else if(d.setup){ if(d.setup==='next'){ chat.push({who:'me',text:'הכול כאן, הלאה'}); setupIdx++; nextSetup(); }
+    else { chat.push({who:'me',text:'חסר קלסר'}); awaitShelf = S[setupIdx].id; say('איך קוראים לקלסר החסר? כתוב לי את השם.'); $('chatin').focus(); } }
+  else if('door' in d){ const o = document.createElement('div'); o.id = 'door'; o.innerHTML = '<div class="frame"><div class="leaf"><span class="np">המשרד של עוזי</span><span class="knob"></span></div></div><h1>בוקר טוב, עוזי</h1><p>יום רביעי, 25.11.2026</p>'; document.body.append(o); view = 'office'; render(); setTimeout(() => o.remove(), 2600); }
+  else if('copy' in d){ const t = $('doc').innerText, m = $('copied');
     const ok = () => m.textContent = 'הועתק. אפשר להדביק במייל או בוואטסאפ לשאול.';
-    const fb = () => { const r = document.createRange(); r.selectNodeContents(document.getElementById('doc')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); m.textContent = 'הטקסט סומן. העתק אותו ידנית.'; };
+    const fb = () => { const r = document.createRange(); r.selectNodeContents($('doc')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); m.textContent = 'הטקסט סומן. העתק אותו ידנית.'; };
     try{ navigator.clipboard.writeText(t).then(ok, fb); }catch(_){ fb(); } }
-  else if(d.toast){ el.title = d.toast + ' (יהיה זמין בגרסה המלאה)'; el.blur(); }
 });
 document.addEventListener('change', e => {
+  if(e.target.id==='docup'){ const fs = [...e.target.files]; fs.forEach(f => B[cur].docs.unshift([f.name.slice(0,80),'היום','הועלה מהמחשב'])); if(fs.length) render(); return; }
   const id = e.target.dataset && e.target.dataset.task; if(!id) return;
   for(const b of Object.values(B)) for(const t of b.tasks){ if(t.id==id) t.done = e.target.checked; for(const x of t.subs) if(x.id==id) x.done = e.target.checked; }
   render();
 });
-function fromHash(){ const h = location.hash.slice(1); if(VIEWS.some(v=>v[0]===h) && !(view==='binder'&&h==='office')) { view = h; render(); } else if(VIEWS.some(v=>v[0]===h) && view!=='binder'){ render(); } }
+document.addEventListener('input', e => { if(e.target.id!=='docq') return; const q = e.target.value.trim();
+  document.querySelectorAll('#doclist li[data-name]').forEach(li => li.hidden = !!q && !li.dataset.name.includes(q)); });
+$('chatform').addEventListener('submit', e => { e.preventDefault(); const i = $('chatin'), v = i.value.trim(); if(!v) return; i.value = ''; chat.push({who:'me', text:v}); paintChat(); ask(v); });
+/* drag a paper from the desk onto a binder */
+let dragId = null;
+document.addEventListener('dragstart', e => { const p = e.target.closest && e.target.closest('.paper'); if(p){ dragId = p.dataset.item; e.dataTransfer.setData('text/plain', dragId); } });
+document.addEventListener('dragover', e => { const s = e.target.closest && e.target.closest('[data-drop]'); if(s && dragId){ e.preventDefault(); s.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const s = e.target.closest && e.target.closest('[data-drop]'); if(s) s.classList.remove('over'); });
+document.addEventListener('drop', e => { const s = e.target.closest && e.target.closest('[data-drop]'); if(s && dragId){ e.preventDefault(); fileItem(dragId, s.dataset.drop); } dragId = null; });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if(VIEWS.some(v=>v[0]===h) && h!==(view==='binder'?'office':view)){ view = h; render(); } });
 { const h = location.hash.slice(1); if(VIEWS.some(v=>v[0]===h)) view = h; }
 render();
