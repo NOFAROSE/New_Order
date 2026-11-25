@@ -1,0 +1,338 @@
+<title>המשרד של עוזי</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap">
+<style>
+/* Layout: a steel filing cabinet is the home screen. Shelves are rows, binders stand on them as spines.
+   Everything else (open binder, weekly agenda, inbox) is paper laid on a desk beside the cabinet. */
+:root{
+  --bg:#e9eeeb; --surface:#fafcfa; --ink:#1a2726; --muted:#5a6968; --line:#cfd8d4;
+  --cab:#2c4645; --board:#1c302f; --accent:#e2a724; --accent-ink:#1d2424;
+  --label-bg:#f7f4ea; --label-ink:#1d2424;
+  --ok:#2c8757; --warn:#b9661c; --crit:#b93a34;
+  --c1:#3a69a8; --c2:#a9523c; --c3:#55863f; --c4:#80549f; --c5:#3b888c; --c6:#96486a;
+  --display:"Frank Ruhl Libre","David","Times New Roman",serif;
+  --body:"IBM Plex Sans Hebrew","Heebo","Arial Hebrew",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#101817; --surface:#18221f; --ink:#e5ecea; --muted:#93a4a0; --line:#2a3937;
+  --cab:#1f3332; --board:#0c1514; --accent:#edb946; --ok:#4fb780; --warn:#e2954c; --crit:#e8716a; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#101817; --surface:#18221f; --ink:#e5ecea; --muted:#93a4a0; --line:#2a3937;
+  --cab:#1f3332; --board:#0c1514; --accent:#edb946; --ok:#4fb780; --warn:#e2954c; --crit:#e8716a; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;direction:rtl}
+.wrap{max-width:1180px;margin:0 auto;padding-block:18px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.2}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
+.brand{font-family:var(--display);font-weight:900;font-size:24px}
+.demo{font-size:12px;color:var(--muted);border:1px dashed var(--muted);border-radius:4px;padding:1px 8px}
+nav{display:flex;gap:4px;overflow-x:auto;min-width:0;margin-inline-start:auto;padding:3px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:6px 12px;white-space:nowrap;color:var(--muted);font-weight:500}
+nav button[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
+nav .n{background:var(--accent);color:var(--accent-ink);border-radius:9px;font-size:11px;font-weight:600;padding:0 6px;margin-inline-start:4px}
+
+/* morning strip */
+.morning{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 28px}
+.morning h1{font-size:clamp(26px,4vw,36px);font-weight:900}
+.morning .facts{display:flex;flex-wrap:wrap;gap:4px 22px;color:var(--muted)}
+.morning .facts b{color:var(--ink);font-weight:600}
+
+.office{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media (max-width:900px){.office{grid-template-columns:minmax(0,1fr)}}
+
+/* cabinet */
+.cabinet{background:var(--cab);border-radius:8px;padding:6px 14px 14px;border:3px solid var(--board);min-width:0}
+.shelf{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:end;border-bottom:9px solid var(--board);padding-top:10px}
+.plate{align-self:center;background:var(--label-bg);color:var(--label-ink);border:2px solid var(--accent);border-radius:3px;
+  padding:6px 8px;font-family:var(--display);font-weight:700;font-size:14.5px;line-height:1.2;text-align:center}
+.plate small{display:block;font-family:var(--body);font-weight:400;font-size:11px;opacity:.75;margin-top:2px}
+.spines{display:flex;gap:7px;align-items:flex-end;overflow-x:auto;padding:12px 6px 0;min-width:0}
+.spine{flex:0 0 96px;height:150px;background:var(--c);border:0;border-radius:5px 5px 0 0;position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0 11px;transition:transform .15s}
+.spine:nth-child(2n){height:142px}.spine:nth-child(3n){height:156px}
+.spine:hover,.spine:focus-visible{transform:translateY(-7px)}
+.spine .lbl{width:calc(100% - 14px);min-height:62px;background:var(--label-bg);color:var(--label-ink);border-radius:2px;
+  display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--display);font-weight:700;font-size:15px;line-height:1.2;padding:6px 4px}
+.spine .hole{width:17px;height:17px;border-radius:50%;background:var(--board);opacity:.6;flex:none}
+.spine .cnt{position:absolute;top:-9px;inset-inline-start:-5px;min-width:21px;height:21px;border-radius:11px;background:var(--accent);color:var(--accent-ink);
+  font-size:11.5px;font-weight:600;display:grid;place-items:center;padding:0 5px;font-variant-numeric:tabular-nums}
+.spine.add{background:none;border:2px dashed color-mix(in srgb,var(--label-bg) 45%,transparent);color:var(--label-bg);justify-content:center;font-size:24px;height:120px}
+@media (max-width:640px){.shelf{grid-template-columns:minmax(0,1fr);gap:0}.plate{justify-self:start;text-align:start}.plate small{display:inline;margin-inline-start:6px}}
+@media (prefers-reduced-motion:reduce){.spine{transition:none}.rec .dot{animation:none}}
+
+/* paper panels */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.panel h3{font-size:18px;margin-bottom:10px}
+.side{display:flex;flex-direction:column;gap:16px}
+ul.plain{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+ul.plain>li{padding:8px 0;border-top:1px solid var(--line)}
+ul.plain>li:first-child{border-top:0;padding-top:0}
+.time{font-variant-numeric:tabular-nums;font-weight:600;margin-inline-end:8px}
+.sub{color:var(--muted);font-size:13px}
+.pill{display:inline-block;font-size:12px;border-radius:10px;padding:0 8px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.today{color:var(--crit);border-color:var(--crit);font-weight:600}
+.pill.soon{color:var(--warn);border-color:var(--warn)}
+.task{display:flex;gap:8px;align-items:flex-start}
+.task input{margin-top:5px;accent-color:var(--ok);flex:none;width:16px;height:16px}
+.task .tx{flex:1;min-width:0}
+.task.done .tx{text-decoration:line-through;color:var(--muted)}
+.subs{list-style:none;margin:6px 0 0;padding:0 24px 0 0;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.link{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;font-size:13px}
+
+/* open binder */
+.cover{background:var(--c);border-radius:6px;padding:16px;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+.cover .card{background:var(--label-bg);color:var(--label-ink);border-radius:3px;padding:10px 16px;min-width:0}
+.cover .card h2{font-size:26px;font-weight:900}
+.cover .card span{font-size:13px;opacity:.8}
+.people{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:200px}
+.people span{background:var(--label-bg);color:var(--label-ink);border-radius:12px;font-size:13px;padding:1px 10px}
+.back{background:var(--label-bg);color:var(--label-ink);border:0;border-radius:3px;padding:6px 12px;font-weight:500}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+.composer{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;width:100%;min-height:62px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:var(--ink);color:var(--surface);border:0;border-radius:4px;padding:7px 14px;font-weight:500}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--ink)}
+.rec{display:inline-flex;align-items:center;gap:7px}
+.rec .dot{width:10px;height:10px;border-radius:50%;background:var(--crit)}
+.rec.on{background:var(--crit);color:#fff;border-color:var(--crit)}
+.rec.on .dot{background:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.src{font-size:12px;font-weight:600;border-radius:3px;padding:0 6px;background:var(--bg);border:1px solid var(--line)}
+.bot{font-size:13px;color:var(--ok);margin-top:3px}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* weekly agenda */
+.doc{max-width:780px;padding:26px clamp(16px,4vw,36px)}
+.doc h2{font-size:30px;font-weight:900}
+.doc h3{font-size:19px;margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+.doc h4{margin:12px 0 2px;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.doc ul{margin:0;padding-inline-start:20px}
+.doc li{margin:3px 0}
+.doc li b{font-weight:600}
+
+/* inbox */
+.inbox{display:flex;flex-direction:column;gap:14px;max-width:780px}
+.quote{border-inline-start:3px solid var(--line);padding-inline-start:12px;margin:8px 0 12px;color:var(--muted)}
+.chip{background:var(--bg);border:1px solid var(--ink);border-radius:14px;padding:3px 12px;font-size:14px}
+.chip:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.filed{color:var(--ok);font-weight:600}
+
+/* how it works */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:860px){.flow{grid-template-columns:minmax(0,1fr)}}
+.flow .panel h3{font-size:17px}
+.flow .step{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.st{font-size:12px;font-weight:600}
+.st.easy{color:var(--ok)}.st.mid{color:var(--warn)}.st.hard{color:var(--crit)}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="brand">המשרד של עוזי</span>
+    <span class="demo">תצוגה מקדימה · כל הנתונים לדוגמה</span>
+    <nav id="nav" aria-label="ניווט"></nav>
+  </header>
+  <main id="main"></main>
+</div>
+
+<script>
+/* ---------- demo data (all invented examples) ---------- */
+const S = [
+ {id:'cohen', name:'כהן מחסני השוק', c:'c1', binders:[
+  {id:'nofar-energy', title:'נופר אנרגיה', people:['שאול','רונן · שמאי','עו״ד דנה','חברת החשמל'],
+   updates:[['אתמול 16:40','שיחה','שיחה עם רונן השמאי: השומה תהיה מוכנה עד יום חמישי. מבקש תשלום מקדמה.'],
+            ['יום ב׳','קולי','נפגשתי עם המתקין על הגג. צריך אישור קונסטרוקטור לפני שמתקדמים.'],
+            ['יום א׳','מייל','התקבל מייל מחברת החשמל על תיאום מועד חיבור המערכת.']],
+   tasks:[{t:'לשלם לשמאי',due:'היום',subs:[{t:'לקבל חשבונית מרונן',done:true},{t:'להעביר לאישור תשלום'}]},
+          {t:'לתאם קונסטרוקטור לגג',due:'מחר'},{t:'לענות לחברת החשמל על מועד חיבור',due:'29.11'}],
+   q:['מאשרים תקציב לקונסטרוקטור?','מי חותם על הסכם החיבור?']},
+  {id:'rent', title:'שכירויות', people:['שוכר מחסן 4','שוכר מחסן 7'],
+   updates:[['יום ג׳','וואטסאפ','השוכר במחסן 4 ביקש לדחות את תשלום דצמבר בשבועיים.']],
+   tasks:[{t:'להחליט על בקשת הדחייה של מחסן 4',due:'היום'},{t:'לחדש חוזה מחסן 7',due:'3.12'}],
+   q:['מאשרים דחייה לשוכר במחסן 4?']},
+  {id:'insurance', title:'ביטוחים', people:['סוכן הביטוח'],
+   updates:[['לפני שבוע','מייל','התקבלה הצעת חידוש לפוליסת המבנה.']],
+   tasks:[{t:'להשוות את הצעת החידוש לשנה שעברה',due:'1.12'}], q:[]}]},
+ {id:'hp', name:'חף.0 מחסני השוק', c:'c2', binders:[
+  {id:'permits', title:'היתרים ורישוי', people:['המודד','אדריכלית'],
+   updates:[['יום ג׳','שיחה','המודד סיים מדידה. המפה תישלח עד סוף השבוע.']],
+   tasks:[{t:'לקבל מפת מדידה מהמודד',due:'מחר'}], q:[]},
+  {id:'bank', title:'בנק ומימון', people:['מנהל הסניף','רו״ח'],
+   updates:[['יום ב׳','מייל','נקבעה פגישה עם הבנק ליום שלישי הבא.']],
+   tasks:[{t:'להכין מסמכים לפגישה בבנק',due:'30.11',subs:[{t:'דוחות שנתיים מרו״ח'},{t:'תחזית תזרים'}]}],
+   q:['איזה היקף מימון מבקשים?']}]},
+ {id:'mishkan', name:'משכן ובניין', c:'c3', binders:[
+  {id:'proj-a', title:'פרויקט א׳', people:['הקבלן','המפקח'],
+   updates:[['אתמול 11:05','מייל','הקבלן שלח חשבון חלקי מס׳ 3.']],
+   tasks:[{t:'לבדוק חשבון חלקי 3',due:'היום',subs:[{t:'להשוות לכתב הכמויות'},{t:'לאשר מול המפקח'}]}],
+   q:['מאשרים את חשבון חלקי 3 לתשלום?']},
+  {id:'suppliers', title:'ספקים', people:['ספק אלומיניום'],
+   updates:[['יום א׳','וואטסאפ','ספק האלומיניום מעדכן על עיכוב של שבוע באספקה.']],
+   tasks:[{t:'לעדכן לוח זמנים מול הקבלן',due:'29.11'}], q:[]}]},
+ {id:'nofar', name:'העסק של נופר', c:'c4', binders:[
+  {id:'marketing', title:'שיווק', people:['נופר','מנהל הקמפיינים'],
+   updates:[['יום ב׳','קולי','קמפיין החורף עלה לאוויר.']],
+   tasks:[{t:'לבדוק תוצאות שבוע ראשון של הקמפיין',due:'2.12'}], q:[]},
+  {id:'books', title:'הנהלת חשבונות', people:['רו״ח'],
+   updates:[['יום ג׳','מייל','רו״ח מבקש את חומר אוקטובר.']],
+   tasks:[{t:'להעביר חומר לרו״ח',due:'מחר'}], q:[]}]},
+ {id:'uzi', name:'הנכסים של עוזי', c:'c5', binders:[
+  {id:'apt', title:'דירה להשכרה', people:['השוכר','אינסטלטור'],
+   updates:[['אתמול 20:30','וואטסאפ','השוכר דיווח על נזילה במטבח.']],
+   tasks:[{t:'לשלוח אינסטלטור לדירה',due:'היום'}], q:[]},
+  {id:'tax', title:'ארנונה ומיסים', people:[],
+   updates:[['לפני שבוע','מייל','התקבל שובר ארנונה דו־חודשי.']],
+   tasks:[{t:'לשלם ארנונה',due:'30.11'}], q:[]}]},
+ {id:'shaul', name:'הנכסים של שאול', c:'c6', binders:[
+  {id:'plot', title:'המגרש', people:['שאול','המתווך'],
+   updates:[['יום ג׳','וואטסאפ','המתווך העביר הצעת רכישה למגרש.']],
+   tasks:[{t:'להחזיר תשובה למתווך',due:'29.11'}], q:['נכנסים למשא ומתן על ההצעה?']},
+  {id:'reno', title:'שיפוץ', people:['קבלן שיפוצים'],
+   updates:[['יום א׳','קולי','סיור ראשון בנכס. צריך שלוש הצעות מחיר.']],
+   tasks:[{t:'לקבל שלוש הצעות מחיר',due:'3.12'}], q:[]}]}
+];
+const INBOX = [
+ {id:1, src:'הקלטת שיחה', when:'אתמול 18:12 · 6 דק׳', text:'…דיברנו על החלפת הגג במחסן הצפוני. הוא ישלח הצעת מחיר עד סוף השבוע…', sug:['rent','suppliers']},
+ {id:2, src:'וואטסאפ', when:'היום 08:02', text:'עוזי, מתי אפשר להעביר את המסמכים לבנק?', sug:['bank','books']},
+ {id:3, src:'אאוטלוק', when:'היום 07:45', text:'Fwd: עדכון מועד הדיון בוועדה המקומית', sug:['permits','plot']}
+];
+const CAL = [['09:30','שיחה עם רונן השמאי','נופר אנרגיה'],['12:00','סיור במחסן 4','שכירויות'],['15:00','רו״ח · סגירת חודש','הנהלת חשבונות']];
+const MEETING = 'יום א׳ 29.11.2026, 10:00';
+
+let tid = 0;
+const B = {};
+S.forEach(s => s.binders.forEach(b => { b.shelf = s; B[b.id] = b;
+  b.tasks.forEach(t => { t.id = ++tid; t.subs = t.subs || []; t.subs.forEach(x => x.id = ++tid); }); }));
+const allTasks = () => Object.values(B).flatMap(b => b.tasks.map(t => ({t, b})));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const openCount = b => b.tasks.filter(t => !t.done).length;
+const duePill = d => `<span class="pill ${d==='היום'?'today':d==='מחר'?'soon':''}">${esc(d)}</span>`;
+
+let view = 'office', cur = 'nofar-energy', recording = false;
+const main = document.getElementById('main'), nav = document.getElementById('nav');
+const VIEWS = [['office','המשרד'],['shotef','השוטף עם שאול'],['inbox','ממתין לשיוך'],['how','איך זה עובד']];
+
+function renderNav(){
+  const pending = INBOX.filter(i => !i.filed).length;
+  nav.innerHTML = VIEWS.map(([id,l]) => `<button data-go="${id}" ${(view===id||(view==='binder'&&id==='office'))?'aria-current="page"':''}>${l}${id==='inbox'&&pending?`<span class="n">${pending}</span>`:''}</button>`).join('');
+}
+
+function taskHTML(t, showBinder){
+  return `<li><label class="task ${t.t.done?'done':''}"><input type="checkbox" data-task="${t.t.id}" ${t.t.done?'checked':''}>
+    <span class="tx">${esc(t.t.t)}${showBinder?`<br><button class="link" data-open="${t.b.id}">${esc(t.b.shelf.name)} › ${esc(t.b.title)}</button>`:''}</span>${duePill(t.t.due)}</label>
+    ${!showBinder&&t.t.subs.length?`<ul class="subs">${t.t.subs.map(x=>`<li><label class="task ${x.done?'done':''}"><input type="checkbox" data-task="${x.id}" ${x.done?'checked':''}><span class="tx">${esc(x.t)}</span></label></li>`).join('')}</ul>`:''}</li>`;
+}
+
+function office(){
+  const today = allTasks().filter(x => x.t.due==='היום');
+  const left = today.filter(x => !x.t.done).length, pending = INBOX.filter(i=>!i.filed).length;
+  return `<section class="stack">
+  <div class="morning"><h1>בוקר טוב, עוזי</h1>
+    <div class="facts"><span><b>${left}</b> משימות להיום</span><span><b>${pending}</b> פריטים ממתינים לשיוך</span><span>השוטף עם שאול: <b>${MEETING}</b></span></div></div>
+  <div class="office">
+    <div class="cabinet" aria-label="הארון">
+      ${S.map(s => `<div class="shelf"><div class="plate">${esc(s.name)}<small>${s.binders.reduce((n,b)=>n+openCount(b),0)} פתוחות</small></div>
+        <div class="spines">${s.binders.map(b => `<button class="spine" style="--c:var(--${s.c})" data-open="${b.id}" title="${esc(b.title)}">
+          ${openCount(b)?`<span class="cnt">${openCount(b)}</span>`:''}<span class="lbl">${esc(b.title)}</span><span class="hole"></span></button>`).join('')}
+          <button class="spine add" data-toast="קלסר חדש במדף ${esc(s.name)}" title="קלסר חדש" aria-label="קלסר חדש">+</button></div></div>`).join('')}
+    </div>
+    <aside class="side">
+      <div class="panel"><h3>הלו״ז של היום</h3><ul class="plain">${CAL.map(c=>`<li><span class="time">${c[0]}</span>${esc(c[1])}<div class="sub">${esc(c[2])}</div></li>`).join('')}</ul></div>
+      <div class="panel"><h3>משימות להיום</h3><ul class="plain">${today.map(t=>taskHTML(t,true)).join('')}</ul></div>
+    </aside>
+  </div></section>`;
+}
+
+function binder(){
+  const b = B[cur];
+  return `<section class="stack" style="--c:var(--${b.shelf.c})">
+  <div class="cover"><button class="back" data-go="office">→ חזרה לארון</button>
+    <div class="card"><h2>${esc(b.title)}</h2><span>מדף: ${esc(b.shelf.name)}</span></div>
+    <div class="people">${b.people.map(p=>`<span>${esc(p)}</span>`).join('')}</div></div>
+  <div class="cols">
+    <div class="panel"><h3>עדכונים</h3>
+      <div class="composer"><textarea id="upd" placeholder="מה חדש ב${esc(b.title)}?" aria-label="עדכון חדש"></textarea>
+        <div class="row"><button class="btn" data-add>הוסף עדכון</button>
+          <button class="btn ghost rec ${recording?'on':''}" data-rec><span class="dot"></span>${recording?'מקליט… לחץ לסיום':'הקלט עדכון קולי'}</button>
+          <span class="sub">ההקלטה כאן היא הדגמה</span></div></div>
+      <ul class="plain">${b.updates.map(u=>`<li><div class="row"><span class="src">${esc(u[1])}</span><span class="sub">${esc(u[0])}</span></div>${esc(u[2])}${u[3]?`<div class="bot">הבוט: ${esc(u[3])}</div>`:''}</li>`).join('')}</ul></div>
+    <div class="stack">
+      <div class="panel"><h3>משימות</h3><ul class="plain">${b.tasks.map(t=>taskHTML({t,b},false)).join('')||'<li class="sub">אין משימות פתוחות</li>'}</ul></div>
+      <div class="panel"><h3>לשוטף עם שאול</h3>${b.q.length?`<ul class="plain">${b.q.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`:'<p class="sub" style="margin:0">אין שאלות פתוחות מהקלסר הזה.</p>'}</div>
+    </div>
+  </div></section>`;
+}
+
+function shotef(){
+  const upd = S.map(s => { const rows = s.binders.filter(b=>b.updates.length).map(b=>`<li><b>${esc(b.title)}:</b> ${esc(b.updates[0][2])}</li>`).join('');
+    return rows?`<h4>${esc(s.name)}</h4><ul>${rows}</ul>`:''; }).join('');
+  const qs = Object.values(B).flatMap(b=>b.q.map(q=>`<li><b>${esc(b.title)}:</b> ${esc(q)}</li>`)).join('');
+  const ts = allTasks().filter(x=>!x.t.done).map(x=>`<li><b>${esc(x.b.title)}:</b> ${esc(x.t.t)} <span class="sub">(${esc(x.t.due)})</span></li>`).join('');
+  return `<section class="stack"><div class="row"><button class="btn" data-copy>העתק את השוטף</button><span class="sub" id="copied">הבוט בונה את הדף מחדש מהקלסרים לפני כל פגישה</span></div>
+  <article class="panel doc" id="doc"><h2>שוטף עם שאול</h2><div class="sub">${MEETING} · נבנה אוטומטית מ־${Object.keys(B).length} קלסרים</div>
+    <h3>עדכונים</h3>${upd}<h3>שאלות והחלטות</h3><ul>${qs}</ul><h3>משימות פתוחות</h3><ul>${ts}</ul></article></section>`;
+}
+
+function inbox(){
+  return `<section class="inbox"><div><h2 style="font-size:28px;font-weight:900">ממתין לשיוך</h2>
+    <p class="sub" style="margin:4px 0 0">דברים שהבוט מצא בהקלטות, בוואטסאפ ובמייל ולא היה בטוח לאיזה קלסר הם שייכים.</p></div>
+  ${INBOX.map(i=>`<div class="panel"><div class="row"><span class="src">${esc(i.src)}</span><span class="sub">${esc(i.when)}</span></div>
+    <div class="quote">${esc(i.text)}</div>
+    ${i.filed?`<div class="filed">תויק בקלסר ${esc(B[i.filed].title)} <button class="link" data-open="${i.filed}">פתח</button></div>`
+      :`<div class="row"><span>לאיזה קלסר זה שייך?</span>${i.sug.map(id=>`<button class="chip" data-file="${i.id}:${id}">${esc(B[id].title)}</button>`).join('')}<button class="chip" data-toast="פתיחת קלסר חדש">קלסר אחר…</button></div>`}</div>`).join('')}</section>`;
+}
+
+function how(){
+  const col = (step,h,items) => `<div class="panel"><div class="step">${step}</div><h3>${h}</h3><ul class="plain">${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
+  return `<section class="stack"><div><h2 style="font-size:28px;font-weight:900">איך זה עובד</h2><p class="sub" style="margin:4px 0 0">מה נכנס למשרד, מה הבוט עושה עם זה ומה יוצא.</p></div>
+  <div class="flow">
+   ${col('נכנס','המקורות',['הודעה קולית ממך <div class="st easy">פשוט</div>','יומן ומייל באאוטלוק <div class="st easy">פשוט</div>','הקלטות שיחה מהטלפון <div class="st mid">תלוי במכשיר</div>','וואטסאפ <div class="st hard">הכי מורכב</div>'])}
+   ${col('הבוט','מה הוא עושה',['מתמלל הקלטות','מזהה לאיזה קלסר זה שייך','מחלץ משימות ותתי־משימות','שואל אותך כשהוא לא בטוח'])}
+   ${col('המשרד','איפה זה נשמר',['מדף לכל תחום','קלסר לכל נושא','עדכונים, משימות, אנשים','שאלות פתוחות לשאול'])}
+   ${col('יוצא','מה אתה מקבל',['סיכום יומי בבוקר','משימות למחר','דף שוטף מוכן לפגישה עם שאול','תזכורות על דברים שנתקעו'])}
+  </div></section>`;
+}
+
+function render(){
+  main.innerHTML = ({office,binder,shotef,inbox,how}[view] || office)();
+  renderNav();
+}
+function go(v){ view = v; recording = false; const h = v==='binder'?'office':v; if(location.hash.slice(1)!==h) location.hash = h; render(); scrollTo(0,0); }
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-go],[data-open],[data-add],[data-rec],[data-file],[data-copy],[data-toast]'); if(!el) return;
+  const d = el.dataset;
+  if(d.go) go(d.go);
+  else if(d.open){ cur = d.open; go('binder'); }
+  else if('add' in d){ const v = document.getElementById('upd').value.trim(); if(v){ B[cur].updates.unshift(['עכשיו','הקלדה',v]); render(); } }
+  else if('rec' in d){
+    if(!recording){ recording = true; render(); }
+    else { recording = false;
+      B[cur].updates.unshift(['עכשיו','קולי','דיברתי עם הצד השני, מחכים לתשובה סופית עד יום ראשון. צריך לשלוח להם סיכום במייל.','חילצתי משימה: לשלוח סיכום במייל']);
+      B[cur].tasks.unshift({id:++tid,t:'לשלוח סיכום במייל',due:'מחר',subs:[]}); render(); } }
+  else if(d.file){ const [iid,bid] = d.file.split(':'); const it = INBOX.find(i=>i.id==iid); it.filed = bid; B[bid].updates.unshift([it.when,it.src,it.text,'שויך על ידך']); render(); }
+  else if('copy' in d){ const t = document.getElementById('doc').innerText, m = document.getElementById('copied');
+    const ok = () => m.textContent = 'הועתק. אפשר להדביק במייל או בוואטסאפ לשאול.';
+    const fb = () => { const r = document.createRange(); r.selectNodeContents(document.getElementById('doc')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); m.textContent = 'הטקסט סומן. העתק אותו ידנית.'; };
+    try{ navigator.clipboard.writeText(t).then(ok, fb); }catch(_){ fb(); } }
+  else if(d.toast){ el.title = d.toast + ' (יהיה זמין בגרסה המלאה)'; el.blur(); }
+});
+document.addEventListener('change', e => {
+  const id = e.target.dataset && e.target.dataset.task; if(!id) return;
+  for(const b of Object.values(B)) for(const t of b.tasks){ if(t.id==id) t.done = e.target.checked; for(const x of t.subs) if(x.id==id) x.done = e.target.checked; }
+  render();
+});
+function fromHash(){ const h = location.hash.slice(1); if(VIEWS.some(v=>v[0]===h) && !(view==='binder'&&h==='office')) { view = h; render(); } else if(VIEWS.some(v=>v[0]===h) && view!=='binder'){ render(); } }
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if(VIEWS.some(v=>v[0]===h) && h!==(view==='binder'?'office':view)){ view = h; render(); } });
+{ const h = location.hash.slice(1); if(VIEWS.some(v=>v[0]===h)) view = h; }
+render();
+</script>
