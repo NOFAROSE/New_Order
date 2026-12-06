@@ -230,7 +230,7 @@ textarea{min-height:62px;resize:vertical}
 <script>
 /* ================= state ================= */
 const COLS = ['shelves','binders','updates','tasks','questions','docs','desk'];
-const st = {shelves:[], binders:[], updates:[], tasks:[], questions:[], docs:[], desk:[], settings:{}};
+const st = {shelves:[], binders:[], updates:[], tasks:[], questions:[], docs:[], desk:[], settings:{}, drive:{}};
 const loaded = new Set();
 let db = null, assets = null, sample = null, dict = null;
 let view = 'office', cur = null, flash = null;
@@ -382,6 +382,7 @@ function office(){
           <div class="meta">${b?`קלסר: <b>${esc(b.title)}</b> (${esc(shelfOf(b)?.name||'')})`:''}${d.contact?` · איש קשר: <b>${esc(d.contact)}</b>`:''}${d.taskCount?` · ${d.taskCount} משימות`:''}${d.hasQuestion?' · שאלה לשאול':''}</div>
           <div class="row"><button class="chip" data-ok="${esc(d.id)}">בסדר</button>${b?`<button class="chip" data-open="${esc(b.id)}">פתח</button>`:''}</div>
           ${d.personal?'':`<div class="inline">${binderSelect('move-'+d.id)}<button class="btn" data-move="${esc(d.id)}">העבר</button></div>`}</div>`; }).join('')}
+        ${st.drive.inboxId?`<div class="cal" style="border-top-color:var(--c1)"><h3>קבצים</h3><p style="margin:0 0 4px">קובץ בלי בית? שים אותו ב"נכנסים" ב-Drive</p><a class="link" href="https://drive.google.com/drive/folders/${encodeURIComponent(st.drive.inboxId)}" target="_blank" rel="noopener">פתח את נכנסים</a></div>`:''}
         <div class="cal"><h3>השוטף הבא</h3>${m?`<p style="margin:0">${esc(m.label)}</p><button class="link" data-go="shotef">לדף השוטף</button>`:'<button class="link" data-go="settings">לקבוע מועד קבוע</button>'}</div>
         ${due.map(x=>{ const b = binder(x.binderId); return `<label class="note task"><input type="checkbox" data-task="${esc(x.id)}"><span class="tx">${esc(x.text)} ${x.due<t?'<b>(באיחור)</b>':''}${b?`<br><button class="link" data-open="${esc(b.id)}">${esc(b.title)}</button>`:''}</span></label>`; }).join('')}
       </div>
@@ -402,7 +403,8 @@ function binderView(){
   <div class="cover"><button class="back" data-go="office">→ חזרה לארון</button>
     <div class="card"><h2>${esc(b.title)}</h2><span>מדף: ${esc(s?.name||'')}</span></div>
     <div class="people">${(b.people||[]).map((p,i)=>`<span>${esc(p)}<button data-delperson="${i}" aria-label="הסר את ${esc(p)}">×</button></span>`).join('')}
-      <button class="addp" data-addperson>+ איש קשר</button></div></div>
+      <button class="addp" data-addperson>+ איש קשר</button></div>
+    ${b.driveFolderId?`<a class="back" href="https://drive.google.com/drive/folders/${encodeURIComponent(b.driveFolderId)}" target="_blank" rel="noopener">התיקייה ב-Drive</a>`:''}</div>
   <div class="cols">
     <div class="panel"><h3>עדכונים</h3>
       <textarea id="upd" placeholder="מה חדש ב${esc(b.title)}?" aria-label="עדכון חדש"></textarea>
@@ -449,6 +451,9 @@ function settings(){
     <div class="row" style="margin-top:12px"><button class="btn" data-savesettings>שמור</button><span class="sub" id="setMsg"></span></div></div>
   <div class="panel"><h3>מדפים</h3><ul class="plain">${[...st.shelves].sort(byOrder).map(sh=>`<li><div class="row"><span style="flex:1">${esc(sh.name)} <span class="sub">(${bindersOf(sh.id).length} קלסרים)</span></span>
     <button class="link" data-renshelf="${esc(sh.id)}">שנה שם</button><button class="link" data-delshelf="${esc(sh.id)}">מחק</button></div></li>`).join('')||'<li class="sub">אין מדפים</li>'}</ul><p class="sub" id="shelfMsg" style="margin:8px 0 0"></p></div>
+  <div class="panel"><h3>קבצים מ-Google Drive</h3>${st.drive.rootId?`<p style="margin:0 0 8px">לכל מדף וקלסר יש תיקייה ב-Drive, בתוך "המשרד של עוזי". קובץ שנכנס לתיקייה של קלסר מופיע במסמכים שלו תוך שעה. קובץ שלא יודעים לאן הוא שייך שמים ב"00 נכנסים", והבוט ממיין אותו.</p>
+    <div class="row"><a class="btn ghost" href="https://drive.google.com/drive/folders/${encodeURIComponent(st.drive.rootId)}" target="_blank" rel="noopener">המשרד ב-Drive</a>${st.drive.inboxId?`<a class="btn ghost" href="https://drive.google.com/drive/folders/${encodeURIComponent(st.drive.inboxId)}" target="_blank" rel="noopener">תיקיית נכנסים</a>`:''}</div>
+    ${st.drive.lastScan?`<p class="sub" style="margin:8px 0 0">סריקה אחרונה: ${esc(when(st.drive.lastScan))}</p>`:''}`:'<p class="sub" style="margin:0">עדיין לא חובר.</p>'}</div>
   <div class="panel"><h3>מקורות שיתחברו בהמשך</h3><ul class="plain"><li>הקלטות שיחה מהסמסונג דרך Google Drive</li><li>וואטסאפ דרך WhatsApp Web במחשב השולחני</li><li>אאוטלוק ויומן</li></ul>
     <p class="sub" style="margin:8px 0 0">כשהם יתחברו, כל פריט חדש יגיע לשולחן ויתויק אוטומטית כמו מה שאתה כותב היום.</p></div></section>`;
 }
@@ -664,6 +669,7 @@ use('db').then(d => {
       err => { loaded.add(c); setStatus(err && err.code==='revoked' ? 'הגישה למשרד הופסקה.' : 'חלק מהמשרד לא נטען. רענן את הדף.'); render(); });
   }
   db.doc('meta/settings').onSnapshot(s => { st.settings = s.exists ? {...s.data()} : {}; render(); }, () => {});
+  db.doc('meta/drive').onSnapshot(s => { st.drive = s.exists ? {...s.data()} : {}; render(); }, () => {});
 });
 use('assets').then(a => { assets = a; render(); });
 use('sample').then(s => { sample = s; render(); });
