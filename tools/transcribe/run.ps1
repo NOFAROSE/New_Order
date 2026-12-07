@@ -8,3 +8,10 @@ if (-not (Test-Path -LiteralPath $src)) { "$(Get-Date -f s) source missing" | Ad
 $env:PYTHONIOENCODING = 'utf-8'
 "=== $(Get-Date -f s)" | Add-Content "$here\logs\run.log" -Encoding utf8
 & "$here\.venv\Scripts\python.exe" "$here\transcribe.py" $src --out $out 2>&1 | Add-Content "$here\logs\run.log" -Encoding utf8
+
+# WhatsApp voice notes collected by tools/whatsapp
+$vsrc = 'G:\האחסון שלי\המשרד של עוזי\00 נכנסים\וואטסאפ\קוליות'
+$vout = 'G:\האחסון שלי\המשרד של עוזי\00 נכנסים\וואטסאפ\תמלולי קוליות'
+if (Test-Path -LiteralPath $vsrc) {
+  & "$here\.venv\Scripts\python.exe" "$here\transcribe.py" $vsrc --out $vout 2>&1 | Add-Content "$here\logs\run.log" -Encoding utf8
+}
