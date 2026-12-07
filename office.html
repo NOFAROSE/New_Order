@@ -345,12 +345,13 @@ function binderSelect(id, selected){
 
 function office(){
   const t = today(), m = nextMeeting();
-  const due = st.tasks.filter(x => !x.done && x.due && x.due<=t).sort((a,b)=>a.due.localeCompare(b.due));
+  const due = st.tasks.filter(x => !x.done && x.due && x.due<=t);
+  const deskTasks = st.tasks.filter(x => !x.done && !x.parentId).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')) || String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
   const pend = pendingDesk(), rev = reviewDesk();
   const shelves = [...st.shelves].sort(byOrder);
   return `<section class="stack">
   <div class="morning"><h1>${hello()}, עוזי</h1>
-    <div class="facts"><span><b>${pend.length+rev.length}</b> דברים על השולחן</span><span><b>${due.length}</b> משימות להיום</span>
+    <div class="facts"><span><b>${pend.length+rev.length}</b> דברים על השולחן</span><span><b>${deskTasks.length}</b> משימות פתוחות${due.length?`, <b>${due.length}</b> להיום`:''}</span>
       <span>השוטף עם שאול: <b>${m?esc(m.label):'<button class="link" data-go="settings">לקבוע מועד</button>'}</b></span></div></div>
   <div class="room">
     <div class="cabinet" aria-label="הארון">
@@ -384,7 +385,8 @@ function office(){
           ${d.personal?'':`<div class="inline">${binderSelect('move-'+d.id)}<button class="btn" data-move="${esc(d.id)}">העבר</button></div>`}</div>`; }).join('')}
         ${st.drive.inboxId?`<div class="cal" style="border-top-color:var(--c1)"><h3>קבצים</h3><p style="margin:0 0 4px">קובץ בלי בית? שים אותו ב"נכנסים" ב-Drive</p><a class="link" href="https://drive.google.com/drive/folders/${encodeURIComponent(st.drive.inboxId)}" target="_blank" rel="noopener">פתח את נכנסים</a></div>`:''}
         <div class="cal"><h3>השוטף הבא</h3>${m?`<p style="margin:0">${esc(m.label)}</p><button class="link" data-go="shotef">לדף השוטף</button>`:'<button class="link" data-go="settings">לקבוע מועד קבוע</button>'}</div>
-        ${due.map(x=>{ const b = binder(x.binderId); return `<label class="note task"><input type="checkbox" data-task="${esc(x.id)}"><span class="tx">${esc(x.text)} ${x.due<t?'<b>(באיחור)</b>':''}${b?`<br><button class="link" data-open="${esc(b.id)}">${esc(b.title)}</button>`:''}</span></label>`; }).join('')}
+        ${deskTasks.length?'<div class="groupttl">משימות</div>':''}
+        ${deskTasks.map(x=>{ const b = binder(x.binderId); return `<label class="note task"><input type="checkbox" data-task="${esc(x.id)}"><span class="tx">${esc(x.text)} ${duePill(x.due)}${b?`<br><button class="link" data-open="${esc(b.id)}">${esc(b.title)}</button>`:''}</span></label>`; }).join('')}
       </div>
     </div>
   </div></section>`;
