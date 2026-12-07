@@ -279,7 +279,9 @@ const A = {
   addQuestion: (binderId, text) => guard(() => put('questions', nid(), {binderId, text, done:false, createdAt: now()})),
   addPerson: (binderId, name) => { const b = binder(binderId); if(!b) return; const p = [...(b.people||[])]; if(!p.includes(name)) p.push(name); return guard(() => patch('binders', binderId, {people: p})); },
   fileDesk: (deskId, binderId) => guard(async () => { const d = st.desk.find(x => x.id===deskId); if(!d) return;
-    await A.addUpdate(binderId, d.text, d.src || 'מהשולחן', d.contact ? `איש קשר: ${d.contact}` : '');
+    await A.addUpdate(binderId, d.summary || d.text, d.src || 'מהשולחן', d.contact ? `איש קשר: ${d.contact}` : '', d.summary ? {deskId, original: d.text} : {deskId});
+    for(const t of (d.pendingTasks||[])) await A.addTask(binderId, t.text, t.due||'', '', {deskId});
+    if(d.question) await put('questions', nid(), {binderId, text: d.question, done:false, createdAt: now(), deskId});
     await patch('desk', deskId, {filedTo: binderId, reviewed: true}); flash = binderId; }),
   moveFiled: (deskId, binderId) => guard(async () => { const d = st.desk.find(x => x.id===deskId); if(!d) return;
     for(const u of st.updates.filter(u => u.deskId===deskId)) await patch('updates', u.id, {binderId});
@@ -320,16 +322,74 @@ ${JSON.stringify(binderCatalog())}
 אל תמציא משימות שלא עולות מהטקסט.`, {modelTier:'default', cache:false});
   }catch(e){ r = null; if(e && e.code==='not_granted') sample = null; }
   setStatus('');
+  return fileResult(r, base);
+}
+/* Files one item from a classification result r (from sample, or from the filing bot's outbox).
+   base = {text, src, contact, at, key?}. Returns 'filed' | 'desk' | 'personal'. */
+async function fileResult(r, base){
+  const {text, src, contact} = base;
   const okId = r && r.binderId && binder(r.binderId) ? r.binderId : null;
   const sug = (r && Array.isArray(r.suggest) ? r.suggest : []).filter(id => binder(id)).slice(0,3);
   if(r && r.personal){ await guard(() => put('desk', nid(), {...base, kind:'filed', personal:true, reviewed:false, summary: r.summary||'', filedTo:''})); return 'personal'; }
-  if(!okId){ await guard(() => put('desk', nid(), {...base, kind:'ask', sug, summary: r?.summary||'', newBinder: r?.newBinder||null})); return 'desk'; }
+  if(!okId){ const pendingTasks = (r?.tasks||[]).filter(t => t && t.text).slice(0,8).map(t => ({text: String(t.text).slice(0,200), due: /^\d{4}-\d\d-\d\d$/.test(t.due||'') ? t.due : ''}));
+    await guard(() => put('desk', nid(), {...base, kind:'ask', sug, summary: r?.summary||'', newBinder: r?.newBinder||null, pendingTasks, question: r?.question||''})); return 'desk'; }
   const deskId = nid(), tasks = (r.tasks||[]).filter(t => t && t.text).slice(0,8);
   await A.addUpdate(okId, r.summary || text, src, contact?`איש קשר: ${contact}`:'', {deskId, original: text});
   for(const t of tasks) await A.addTask(okId, String(t.text).slice(0,200), /^\d{4}-\d\d-\d\d$/.test(t.due||'') ? t.due : '', '', {deskId});
   if(r.question) await guard(() => put('questions', nid(), {binderId: okId, text: r.question, done:false, createdAt: now(), deskId}));
   await guard(() => put('desk', deskId, {...base, kind:'filed', filedTo: okId, reviewed:false, summary: r.summary||'', taskCount: tasks.length, hasQuestion: !!r.question, sug}));
   flash = okId; return 'filed';
+}
+
+/* ================= filing bot import =================
+   A bot on Uzi's computer classifies WhatsApp and call transcripts and drops JSON files in the Drive folder
+   meta/drive.filerFolderId. On load the page pulls files it has not imported yet (meta/filer.done) and files each item. */
+let mcp = null, importState = 'idle';
+const GD = 'Google Drive';
+function asObj(p){ if(typeof p === 'string'){ try{ return JSON.parse(p); }catch{ return {text:p}; } } return p || {}; }
+function fileText(p){
+  p = asObj(p);
+  const raw = p.content ?? p.data ?? p.base64 ?? p.contentBase64 ?? p.text ?? '';
+  const s = String(raw).trim();
+  if(s.startsWith('{') || s.startsWith('[')) return s;
+  const bin = atob(s.replace(/\s/g,'')); const bytes = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+const MCP_FIX = {needs_reauth:'צריך לחבר מחדש את Google Drive: בהגדרות של claude.ai, תחת Connectors.',
+  server_not_connected:'צריך להוסיף את Google Drive: בהגדרות של claude.ai, תחת Connectors.',
+  not_in_manifest:'הגישה ל-Google Drive לא אושרה לדף הזה.', approval_required:'צריך לאשר לדף גישה ל-Google Drive.',
+  selection_required:'יש יותר מחיבור אחד ל-Google Drive. צריך לבחור אחד.'};
+async function importOutbox(manual){
+  if(!mcp || !db || importState === 'running' || (importState !== 'idle' && !manual)) return;
+  if(loaded.size < COLS.length || !st.drive.filerFolderId || !st.filerLoaded) return;
+  importState = 'running';
+  let n = 0;
+  try{
+    const res = await mcp.callTool(GD, 'search_files', {query:`parentId = '${st.drive.filerFolderId}' and trashed = false`,
+      orderBy:'modifiedTime desc', pageSize:50, excludeContentSnippets:true}, {cache:false});
+    const files = (asObj(res.payload).files || []).filter(f => /\.json$/i.test(f.title||'')).reverse();
+    const done = new Set(st.filer.done || []);
+    for(const f of files){
+      if(done.has(f.id)) continue;
+      const dl = await mcp.callTool(GD, 'download_file_content', {fileId: f.id}, {cache:false});
+      const data = JSON.parse(fileText(dl.payload));
+      for(const it of (data.items || [])){
+        if(!it || !it.key || st.desk.some(d => d.key === it.key)) continue;
+        await fileResult(it.r || null, {text: String(it.text||'').slice(0,4000), src: String(it.src||'הבוט'), contact: String(it.contact||''), at: String(it.at||now()), key: String(it.key)});
+        n++;
+      }
+      done.add(f.id);
+      await put('meta', 'filer', {done: [...done].slice(-300), lastImport: now()});
+    }
+    importState = 'done';
+    setStatus(n ? `הבוט הניח ${n} פריטים חדשים. הם על השולחן.` : '');
+    if(n) setTimeout(() => setStatus(''), 6000);
+  }catch(e){
+    importState = 'error';
+    setStatus((e && MCP_FIX[e.code]) || 'לא הצלחתי למשוך את מה שהבוט תייק. אנסה שוב בפתיחה הבאה של הדף.');
+  }
+  render();
 }
 
 /* ================= rendering ================= */
@@ -372,7 +432,8 @@ function office(){
       <div class="items">
         ${pend.length?'<div class="groupttl">מחכה לתיוק</div>':''}
         ${pend.map(d=>`<div class="paper" draggable="true" data-item="${esc(d.id)}"><div class="row"><span class="stamp bot">${esc(d.src||'פתק')}</span><span style="font-size:12.5px;opacity:.7">${esc(when(d.at))}</span></div>
-          <div class="q">${esc(d.text)}</div>${d.contact?`<div class="meta">איש קשר: <b>${esc(d.contact)}</b></div>`:''}
+          ${d.summary?`<div class="q">${esc(d.summary)}</div><details class="meta"><summary>הטקסט המלא</summary><div style="white-space:pre-wrap">${esc(d.text)}</div></details>`:`<div class="q">${esc(d.text)}</div>`}
+          ${d.contact?`<div class="meta">איש קשר: <b>${esc(d.contact)}</b>${(d.pendingTasks||[]).length?` · ${d.pendingTasks.length} משימות ייכנסו עם התיוק`:''}</div>`:''}
           <div class="ask">לאיזה קלסר לתייק?</div>
           <div class="row">${(d.sug||[]).filter(binder).map(id=>`<button class="chip" data-file="${esc(d.id)}:${esc(id)}">${esc(binder(id).title)}</button>`).join('')}
             ${d.newBinder&&d.newBinder.title?`<button class="chip" data-newfrom="${esc(d.id)}">קלסר חדש: ${esc(d.newBinder.title)}</button>`:''}</div>
@@ -671,8 +732,11 @@ use('db').then(d => {
       err => { loaded.add(c); setStatus(err && err.code==='revoked' ? 'הגישה למשרד הופסקה.' : 'חלק מהמשרד לא נטען. רענן את הדף.'); render(); });
   }
   db.doc('meta/settings').onSnapshot(s => { st.settings = s.exists ? {...s.data()} : {}; render(); }, () => {});
-  db.doc('meta/drive').onSnapshot(s => { st.drive = s.exists ? {...s.data()} : {}; render(); }, () => {});
+  db.doc('meta/drive').onSnapshot(s => { st.drive = s.exists ? {...s.data()} : {}; render(); importOutbox(); }, () => {});
+  db.doc('meta/filer').onSnapshot(s => { st.filer = s.exists ? {...s.data()} : {}; st.filerLoaded = !(s.metadata && s.metadata.fromCache); importOutbox(); }, () => {});
 });
+use('mcp').then(m => { mcp = m; importOutbox(); });
+setInterval(() => importOutbox(), 3000);   // retries the load-time import until data and Drive are ready; no-op after it ran
 use('assets').then(a => { assets = a; render(); });
 use('sample').then(s => { sample = s; render(); });
 use('dictation').then(d => { if(!d) return; dict = d;

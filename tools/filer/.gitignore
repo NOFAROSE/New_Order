@@ -1,0 +1,6 @@
+state.json
+binders.json
+ignore.json
+logs/
+*.tmp
+__pycache__/
